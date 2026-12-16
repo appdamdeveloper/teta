@@ -188,6 +188,7 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
 </head>
 <body>
 <div id="splash" role="status" aria-label="جاري التحميل"><span class="beans" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+<div id="busy" role="status" hidden><span class="beans" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="busyT">جاري التحميل</span></div>
 
 <nav>
   <div class="wrap">
@@ -305,6 +306,7 @@ const GROUPS = [
 ];
 /* ===== ربط Google Sheet ===== */
 const API = "https://script.google.com/macros/s/AKfycbwlZPt0Wf42l-XUgmIECgrnHsM1eOpUJPsKdNiuU3V6bJMKkFQg996EmpCMNLU_Gkzr/exec"; // حط هنا رابط الـ Web app اللي بينتهي بـ /exec
+const busy=(()=>{const el=document.getElementById("busy"),t=document.getElementById("busyT");return{show(x){t.textContent=x||"جاري التحميل";el.hidden=false},hide(){el.hidden=true}}})();
 const clean = v => String(v==null?"":v).replace(/[<>"&]/g,"");
 const DEFAULTS = GROUPS.flatMap(g=>g.items.map(i=>({...i,cat:g.id,origins:(i.origins||[]).join(",")})));
 function applyItems(list){
@@ -442,8 +444,10 @@ document.getElementById("send").onclick=()=>{
     + rows.map(i=>"- "+i.name+(i.origins?" ("+origin[i.id]+")":"")+(i.hasRoast?" (تحميص "+roast[i.id]+")":"")+": "+fmt(cart[i.id])+(i.price?" = "+egp(cost(i)):"")).join("\n")
     + "\n\nالإجمالي: "+egp(total)+(unpriced?" (بدون الأصناف اللي سعرها غير محدد)":"")
     + "\n\nشكراً";
+  if(API) busy.show("جاري تجهيز طلبك");
   if(API) fetch(API,{method:"POST",keepalive:true,body:JSON.stringify({action:"order",name,phone,addr,total,
-    details:rows.map(i=>i.name+(i.origins?" ("+origin[i.id]+")":"")+(i.hasRoast?" (تحميص "+roast[i.id]+")":"")+": "+fmt(cart[i.id])).join("، ")})}).catch(()=>{});
+    details:rows.map(i=>i.name+(i.origins?" ("+origin[i.id]+")":"")+(i.hasRoast?" (تحميص "+roast[i.id]+")":"")+": "+fmt(cart[i.id])).join("، ")})}).then(()=>busy.hide(),()=>busy.hide());
+  if(API) setTimeout(()=>busy.hide(),1800);
   window.open("https://wa.me/"+PHONE+"?text="+encodeURIComponent(msg),"_blank","noopener");
 };
 
@@ -459,9 +463,19 @@ let idx=0,n=0,timer=null,shown="[]";
 const go=(i,anim=true)=>{idx=i;track.style.transition=anim?"transform .9s cubic-bezier(.65,0,.35,1)":"none";track.style.transform="translateX(-"+idx*100/(n+1)+"%)";[...dots.children].forEach((d,k)=>d.setAttribute("aria-current",k===idx%n))};
 const stop=()=>{clearInterval(timer);timer=null};
 const start=()=>{if(!timer&&n>1&&!matchMedia("(prefers-reduced-motion: reduce)").matches)timer=setInterval(()=>{if(idx>=n)go(0,false);else go(idx+1)},2500)};
+function watchImgs(root){
+  root.querySelectorAll(".shot img").forEach(m=>{
+    const f=m.closest(".shot"); if(!f||f.dataset.w) return; f.dataset.w=1;
+    if(m.complete&&m.naturalWidth) return;
+    const l=document.createElement("span"); l.className="beans"; l.setAttribute("aria-hidden","true"); l.innerHTML="<i></i><i></i><i></i><i></i>";
+    f.prepend(l); f.classList.add("ld");
+    const end=()=>{ f.classList.remove("ld"); l.remove() };
+    m.addEventListener("load",end,{once:true}); m.addEventListener("error",end,{once:true});
+  });
+}
 function build(slides){
   stop(); n=slides.length; track.textContent=""; dots.textContent="";
-  track.append(...slides, slides[0].cloneNode(true));
+  track.append(...slides, slides[0].cloneNode(true)); watchImgs(track);
   track.style.width=(n+1)*100+"%";
   [...track.children].forEach(f=>{f.style.width=100/(n+1)+"%";f.style.height="100%";f.style.minHeight="0"});
   slides.forEach((_,k)=>{const d=document.createElement("button");d.type="button";d.setAttribute("aria-label","صورة "+(k+1));d.onclick=()=>{stop();go(k);start()};dots.appendChild(d)});
@@ -481,7 +495,7 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
 </script>
 <div id="scrim" hidden></div>
 <dialog id="drawer" dir="rtl" aria-label="القائمة">
-  <div class="drHead"><b>تيتا Coffee</b></div>
+  <div class="drHead" tabindex="-1" autofocus><b>تيتا Coffee</b></div>
   <button type="button" data-go="blends">التوليفات</button>
   <button type="button" data-go="order">اعمل أوردر</button>
   <details>
@@ -490,13 +504,15 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
     <a href="https://wa.me/201555887533" target="_blank" rel="noopener">واتساب</a>
   </details>
   <button type="button" id="admOpen">دخول الأدمن</button>
+  <div id="drAdm" hidden><p class="drSec">صفحات الأدمن</p></div>
   <button type="button" id="install">⬇ تثبيت التطبيق</button>
   <p id="iosHelp" hidden></p>
+  <button type="button" id="drOut" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg><span>تسجيل الخروج</span></button>
 </dialog>
 <dialog id="login" dir="rtl" aria-labelledby="logTitle">
   <button type="button" class="x" id="logClose" aria-label="إغلاق">✕</button>
   <img data-logo alt="">
-  <h2 id="logTitle">دخول الأدمن</h2>
+  <h2 id="logTitle" tabindex="-1" autofocus>دخول الأدمن</h2>
   <div id="admLogin">
     <label>رقم الموبايل<input type="tel" id="admUser" maxlength="11" inputmode="numeric" autocomplete="username"></label>
     <label>الباسورد<input type="password" id="admPass" autocomplete="current-password"></label>
@@ -505,18 +521,18 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
   <p id="logMsg" role="status"></p>
 </dialog>
 <dialog id="adm" dir="rtl" aria-labelledby="admTitle">
-  <header><h2 id="admTitle">لوحة الأدمن</h2><div><button type="button" id="admOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg>تسجيل خروج</button></div></header>
-  <main>
+  <header><div class="hl"><button type="button" id="admMenu" aria-expanded="false" aria-label="القائمة"><i></i><i></i><i></i></button><h2 id="admTitle">لوحة الأدمن</h2></div><button type="button" id="admTop" aria-label="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></header>
+  <main tabindex="-1" autofocus>
     <div id="admHome">
-<div class="rev"><span>الإيرادات</span><b id="revN">…</b></div>
+<div class="rev"><span>الإيرادات</span><b id="revN"><span class="beans sm" aria-hidden="true"><i></i><i></i><i></i><i></i></span></b></div>
 <div class="who"><b id="whoName">الأدمن</b><span>مدير</span></div>
-<div id="admOnline"><span>الزوار دلوقتي</span><b id="onlineN">…</b></div>
+<div id="admOnline"><span>الزوار دلوقتي</span><b id="onlineN"><span class="beans sm" aria-hidden="true"><i></i><i></i><i></i><i></i></span></b></div>
 <nav class="rows"><button type="button" data-tab="admOrders"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 12l2 2 4-4"/></svg></span><b>تأكيد الطلبات <em id="pendN" hidden></em></b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admList"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a5 5 0 01-5 5h-1a5 5 0 01-5-5zM16 9h2a3 3 0 010 6h-2M8 2v3M12 2v3"/></svg></span><b>الأصناف</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admImgs"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M9 9h.01"/></svg></span><b>صور الرئيسية</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admAds"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5zM19 9a4 4 0 010 6"/></svg></span><b>الإعلانات</b><span class="ch" aria-hidden="true">‹</span></button></nav>
 <nav class="rows"><button type="button" data-tab="admAcc"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span><b>بياناتي</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admNew"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 9v6M9 12h6"/></svg></span><b>إضافة أدمن</b><span class="ch" aria-hidden="true">‹</span></button></nav>
 </div>
 <button type="button" id="admBack" hidden>‹ رجوع</button>
     <div id="admList" hidden></div>
-    <section id="admOrders" hidden></section>
+    <section id="admOrders" hidden><div id="ordNow"></div><h3 class="hist">الطلبات السابقة</h3><div id="ordDone"></div></section>
     <section id="admImgs" hidden>
       <div class="box">
         <h3>صور الرئيسية</h3>
@@ -557,12 +573,12 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
 <style>
 nav .wrap{max-width:none;padding-inline:8px 16px;justify-content:flex-start;gap:10px}
 nav .links{margin-inline-start:auto}
-#menuBtn{width:34px;height:34px;flex:none;display:grid;place-content:center;justify-items:start;gap:5px;background:none;border:0;padding:0}
-#menuBtn i{display:block;width:20px;height:2px;border-radius:2px;background:var(--gold);transition:transform .35s cubic-bezier(.65,0,.35,1),opacity .2s,width .35s}
-#menuBtn i:nth-child(2){width:14px}
-#menuBtn[aria-expanded=true] i:nth-child(1){transform:translateY(7px) rotate(45deg)}
-#menuBtn[aria-expanded=true] i:nth-child(2){opacity:0;width:0}
-#menuBtn[aria-expanded=true] i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+#menuBtn,#admMenu{width:34px;height:34px;flex:none;display:grid;place-content:center;justify-items:start;gap:5px;background:none;border:0;padding:0}
+#menuBtn i,#admMenu i{display:block;width:20px;height:2px;border-radius:2px;background:var(--gold);transition:transform .35s cubic-bezier(.65,0,.35,1),opacity .2s,width .35s}
+#menuBtn i:nth-child(2),#admMenu i:nth-child(2){width:14px}
+#menuBtn[aria-expanded=true] i:nth-child(1),#admMenu[aria-expanded=true] i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+#menuBtn[aria-expanded=true] i:nth-child(2),#admMenu[aria-expanded=true] i:nth-child(2){opacity:0;width:0}
+#menuBtn[aria-expanded=true] i:nth-child(3),#admMenu[aria-expanded=true] i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 dialog{transition:opacity .3s,transform .3s,overlay .3s allow-discrete,display .3s allow-discrete;opacity:0}
 dialog[open]{opacity:1}
 dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
@@ -642,14 +658,8 @@ dialog button{cursor:pointer;font:inherit}
 .beans{display:flex;gap:10px;direction:ltr;padding:24px 0;perspective:340px}
 .beans i{display:block;width:26px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Cmask id='m'%3E%3Crect width='100' height='130' fill='%23fff'/%3E%3Cpath d='M56 2C40 38 68 82 44 128' stroke='%23000' stroke-width='9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cellipse cx='50' cy='65' rx='41' ry='61' fill='%23fff' mask='url(%23m)' transform='rotate(-6 50 65)'/%3E%3C/svg%3E") center/contain no-repeat;transform-style:preserve-3d;will-change:transform;animation:beanflip 1.7s cubic-bezier(.45,0,.2,1) infinite}
 .beans i:nth-child(2){animation-delay:.13s}.beans i:nth-child(3){animation-delay:.26s}.beans i:nth-child(4){animation-delay:.39s}
-@keyframes beanflip{0%{transform:translateY(0) rotateY(0) scale(1);filter:drop-shadow(0 0 2px #fff4)}30%{transform:translateY(-18px) rotateY(180deg) scale(1.14);filter:drop-shadow(0 0 11px #ffffffb0)}60%,100%{transform:translateY(0) rotateY(360deg) scale(1);filter:drop-shadow(0 0 2px #fff4)}}
+@keyframes beanflip{0%{transform:translateY(0) rotateY(0) scale(1);filter:drop-shadow(0 0 2px #fff4)}30%{transform:translateY(var(--lift,-18px)) rotateY(180deg) scale(1.14);filter:drop-shadow(0 0 11px #ffffffb0)}60%,100%{transform:translateY(0) rotateY(360deg) scale(1);filter:drop-shadow(0 0 2px #fff4)}}
 @media(prefers-reduced-motion:reduce){.beans i{animation:none}}
-/* زر تسجيل الخروج الأحمر */
-#adm header #admOut{display:inline-flex;align-items:center;gap:7px;background:#c7372b;border-color:#c7372b;color:#fff;font-weight:700;padding:6px 16px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .2s}
-#adm header #admOut:hover{background:#d84336}
-#adm header #admOut:active{transform:scale(.93)}
-#adm header #admOut svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:scaleX(-1);transition:transform .3s}
-#adm header #admOut:hover svg{transform:scaleX(-1) translateX(-3px)}
 /* زرار الهوم العايم */
 #adm #admClose{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));inset-inline-end:20px;z-index:5;width:60px;height:60px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:linear-gradient(140deg,#f3dca6,var(--gold) 55%,#b8883f);box-shadow:0 10px 26px #0006,0 0 0 0 rgba(215,179,102,.55);cursor:pointer;
   transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s;
@@ -665,6 +675,39 @@ dialog button{cursor:pointer;font:inherit}
 @keyframes fabIcon{0%,78%,100%{transform:none}84%{transform:rotate(-14deg) scale(1.12)}90%{transform:rotate(11deg) scale(1.12)}95%{transform:rotate(-5deg)}}
 @keyframes fabGo{to{transform:translateY(-18px) scale(1.5);opacity:0}}
 @media(prefers-reduced-motion:reduce){#adm #admClose,#adm #admClose svg{animation:none}}
+/* ===== تعميم اللودينج + الهيدر + الدروار ===== */
+button,a,summary,[role=button]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{-webkit-appearance:none;appearance:none}
+[tabindex="-1"]:focus{outline:0}
+#adm #admClose{outline:0}
+#adm #admClose:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.beans.sm{display:inline-flex;gap:5px;padding:0;perspective:160px;--lift:-6px;vertical-align:middle}
+.beans.sm i{width:12px;height:16px}
+#busy{position:fixed;inset:0;z-index:998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(8,35,31,.88);backdrop-filter:blur(3px);color:var(--foam);font-weight:700}
+#busy[hidden]{display:none}
+.shot .beans{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:1}
+.shot img{transition:opacity .6s}
+.shot.ld img{opacity:0}
+#adm header .hl{display:flex;align-items:center;gap:12px}
+#adm header .hl h2{margin:0}
+#adm header #admMenu{border:0;border-radius:0;padding:0;background:none}
+#adm header #admTop{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--gold);background:rgba(255,255,255,.07);border:1px solid rgba(215,179,102,.4);backdrop-filter:blur(6px);transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .25s,color .25s,border-color .25s}
+#adm header #admTop svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+#adm header #admTop:hover{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+#adm header #admTop:hover svg{transform:translateX(3px)}
+#adm header #admTop:active{transform:scale(.86)}
+#adm #admBack{display:none!important}
+#drawer::backdrop{background:#0009;backdrop-filter:blur(4px)}
+#drawer .drSec{font-size:12px;color:var(--gold);opacity:.8;padding:12px 10px 2px}
+#drawer #drAdm button{padding:11px 10px 11px 10px;font-weight:600;color:var(--crema)}
+#drawer #drOut{display:flex;align-items:center;gap:10px;margin-top:14px;background:#c7372b;color:#fff;border-radius:14px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .2s}
+#drawer #drOut:hover{background:#d84336}
+#drawer #drOut:active{transform:scale(.96)}
+#drawer #drOut svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:scaleX(-1);flex:none}
+#adm #admOrders h3.hist{color:var(--gold);margin:24px 0 10px;font-size:18px}
+#admOrders .hint{opacity:.7;font-size:14px}
+#admOrders article.done strong{display:block;margin-top:6px;color:#175045;font-size:17px}
+#admOrders article.done p{margin-top:2px}
 #splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;background:var(--espresso);transition:opacity .4s,visibility .4s}
 #splash.done{opacity:0;visibility:hidden}
 #logMsg.load,#admMsg.load{position:fixed;inset:0;z-index:9;margin:0;max-width:none;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(8,35,31,.88);color:#f3ebd9;font-weight:700}
@@ -759,19 +802,39 @@ dialog button{cursor:pointer;font:inherit}
     });
   }
   const drawer=$("drawer");
-  const menu=$("menuBtn"), scrim=$("scrim");
-  const sync=()=>{ menu.setAttribute("aria-expanded",drawer.open); scrim.hidden=!drawer.open; document.body.style.overflow=drawer.open?"hidden":"" };
-  menu.onclick=()=>{ drawer.open?drawer.close():drawer.show(); sync() };
+  const menu=$("menuBtn"), amenu=$("admMenu"), scrim=$("scrim");
+  const sync=()=>{ [menu,amenu].forEach(b=>b.setAttribute("aria-expanded",drawer.open)); scrim.hidden=!drawer.open||dlg.open; document.body.style.overflow=drawer.open?"hidden":"" };
+  function syncAdm(){
+    const on=!!pass;
+    $("drOut").hidden=!on; $("drAdm").hidden=!on;
+    $("admOpen").textContent=on?"لوحة الأدمن":"دخول الأدمن";
+  }
+  const toggle=()=>{ if(drawer.open) drawer.close(); else { syncAdm(); dlg.open?drawer.showModal():drawer.show() } sync() };
+  menu.onclick=toggle; amenu.onclick=toggle;
   scrim.onclick=()=>drawer.close();
   drawer.addEventListener("close",sync);
+  drawer.addEventListener("click",e=>{ if(e.target===drawer){ const r=drawer.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) drawer.close() } });
   addEventListener("keydown",e=>{ if(e.key==="Escape"&&drawer.open) drawer.close() });
-  
   drawer.onclick=e=>{ if(e.target.closest("a")) drawer.close() };
+  const runGoto=g=>{ if(g==="blends") showTab("blends"); $("shop").scrollIntoView() };
   drawer.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
     drawer.close(); sync();
-    if(b.dataset.go==="blends") showTab("blends");
-    $("shop").scrollIntoView();
+    if(dlg.open){ dlg.close(); if(pass){ sessionStorage.setItem("goto",b.dataset.go); location.reload() } else runGoto(b.dataset.go) }
+    else runGoto(b.dataset.go);
   });
+  addEventListener("load",()=>{ const g=sessionStorage.getItem("goto"); if(g){ sessionStorage.removeItem("goto"); runGoto(g) } });
+  dlg.querySelectorAll("[data-tab]").forEach(t=>{
+    const b=document.createElement("button"); b.type="button";
+    b.textContent=t.querySelector("b").firstChild.textContent.trim();
+    b.onclick=()=>{ drawer.close(); sync(); if(!dlg.open) openDash(); t.click() };
+    $("drAdm").appendChild(b);
+  });
+  function logout(){ sessionStorage.removeItem("adm"); sessionStorage.removeItem("admView"); location.reload() }
+  const dOut=$("drOut"), dOutT=dOut.querySelector("span");
+  dOut.onclick=()=>{
+    if(!dOut.dataset.sure){ dOut.dataset.sure=1; dOutT.textContent="تأكيد تسجيل الخروج؟"; setTimeout(()=>{ delete dOut.dataset.sure; dOutT.textContent="تسجيل الخروج" },3500); return }
+    logout();
+  };
   const vid=Math.random().toString(36).slice(2,12);
   const ping=()=>{ if(API && !document.hidden) fetch(API+"?ping="+vid).catch(()=>{}) };
   ping(); setInterval(ping,60000);
@@ -793,7 +856,7 @@ dialog button{cursor:pointer;font:inherit}
       ["addName","addUser","addPass"].forEach(id=>$(id).value=""); msg("الأدمن اتضاف");
     }catch(e){msg("مانفعش: "+e.message)}
   };
-  $("admOpen").onclick=()=>{drawer.close(); if(items.length&&pass) openDash(); else $("login").showModal()};
+  $("admOpen").onclick=()=>{drawer.close(); sync(); if(items.length&&pass){ openDash(); view("") } else $("login").showModal()};
   $("logClose").onclick=()=>$("login").close();
   $("admPass").onkeydown=e=>{ if(e.key==="Enter") $("admGo").click() };
   $("login").querySelector("img").src=LOGO;
@@ -811,9 +874,11 @@ dialog button{cursor:pointer;font:inherit}
       user=u; if(p) pass=p; save(); $("whoName").textContent=$("newName").value; $("newPass").value=""; msg("بياناتك اتحفظت");
     }catch(e){msg("مانفعش: "+e.message)}
   };
+  function leave(){ sessionStorage.removeItem("admView"); if(pass) location.reload(); else dlg.close() }
   const fab=$("admClose"); let lastY=0;
-  fab.onclick=()=>{ fab.classList.add("go"); setTimeout(()=>{ fab.classList.remove("go"); sessionStorage.removeItem("admView"); if(pass) location.reload(); else dlg.close() },320) };
+  fab.onclick=()=>{ fab.classList.add("go"); setTimeout(()=>{ fab.classList.remove("go"); leave() },320) };
   dlg.addEventListener("scroll",()=>{ const y=dlg.scrollTop; fab.classList.toggle("away",y>lastY+4&&y>120); if(y<lastY-4||y<120) fab.classList.remove("away"); lastY=y },{passive:true});
+  $("admTop").onclick=()=>{ if($("admHome").hidden) view(""); else leave() };
   function showAds(list){
     const box=$("ticker"), tr=$("tickTrack"); tr.textContent=""; box.hidden=!list.length;
     if(!list.length) return;
@@ -899,7 +964,7 @@ dialog button{cursor:pointer;font:inherit}
   }
   function setOrders(d){
     setStats(d); if(!d.orders) return;
-    const box=$("admOrders"); box.textContent=d.orders.length?"":"مفيش طلبات مستنية تأكيد.";
+    const box=$("ordNow"); box.textContent=d.orders.length?"":"مفيش طلبات مستنية تأكيد.";
     d.orders.forEach(o=>{
       const card=document.createElement("article");
       const add=(tag,text)=>{const e=document.createElement(tag); e.textContent=text; card.appendChild(e); return e};
@@ -919,6 +984,27 @@ dialog button{cursor:pointer;font:inherit}
         bar.appendChild(b);
       });
       box.appendChild(card);
+    });
+    renderDone(d.done);
+  }
+  function renderDone(list){
+    const box=$("ordDone"); box.textContent="";
+    if(!Array.isArray(list)){ const p=document.createElement("p"); p.className="hint"; p.textContent="لعرض الطلبات السابقة لازم تضيف تحديث الـ Apps Script."; box.appendChild(p); return }
+    if(!list.length){ box.textContent="مفيش طلبات مؤكدة لسه."; return }
+    list.forEach(o=>{
+      const card=document.createElement("article"); card.className="done";
+      const add=(tag,text)=>{const e=document.createElement(tag); e.textContent=text; card.appendChild(e); return e};
+      add("h3",o.name+" – "+o.phone);
+      add("p",o.details);
+      add("small",(o.addr||"")+" · "+new Date(o.date).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"}));
+      add("strong",egpA(o.total));
+      const bar=add("div",""), b=document.createElement("button"), label="مسح وخصم من الإيراد";
+      b.type="button"; b.textContent=label;
+      b.onclick=()=>{
+        if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="تأكيد؟ هيتخصم "+egpA(o.total); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent=label } },4000); return }
+        orderCall({action:"orderDel",id:o.id},"الطلب اتمسح واتخصم من الإيراد");
+      };
+      bar.appendChild(b); box.appendChild(card);
     });
   }
   let sending=false;
@@ -940,7 +1026,6 @@ dialog button{cursor:pointer;font:inherit}
   const openDash=()=>{ sessionStorage.setItem("admView","1"); if(!dlg.open) dlg.showModal(); showOnline() };
   dlg.addEventListener("close",()=>sessionStorage.removeItem("admView"));
   $("admGo").onclick=()=>{ user=$("admUser").value; pass=$("admPass").value; enter(true) };
-  $("admOut").onclick=()=>{ sessionStorage.removeItem("adm"); sessionStorage.removeItem("admView"); location.reload() };
   const old=JSON.parse(sessionStorage.getItem("adm")||"null");
   if(old){ ({user,pass}=old); enter(!!sessionStorage.getItem("admView")) }
   if(API) fetch(API).then(r=>r.json()).then(d=>{
