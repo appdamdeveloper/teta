@@ -150,7 +150,7 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
 
 <nav>
   <div class="wrap">
-    <button type="button" id="menuBtn" aria-label="القائمة" aria-haspopup="dialog">☰</button>
+    <button type="button" id="menuBtn" aria-label="القائمة" aria-haspopup="dialog"><i></i><i></i><i></i></button>
     <a href="#top" class="brand" aria-label="Teta coffee"><img data-logo alt="تيتا Coffee"></a>
     <div class="links">
       <a href="#gallery">المكان</a>
@@ -415,7 +415,7 @@ document.querySelectorAll(".shot").forEach(s=>io.observe(s));
 })();
 </script>
 <dialog id="drawer" dir="rtl" aria-label="القائمة">
-  <button type="button" id="drClose" aria-label="إغلاق">✕</button>
+  <div class="drHead"><b>تيتا Coffee</b><button type="button" id="drClose" aria-label="إغلاق">✕</button></div>
   <button type="button" data-go="blends">التوليفات</button>
   <button type="button" data-go="order">اعمل أوردر</button>
   <details>
@@ -425,47 +425,91 @@ document.querySelectorAll(".shot").forEach(s=>io.observe(s));
   </details>
   <button type="button" id="admOpen">دخول الأدمن</button>
 </dialog>
-<dialog id="adm" dir="rtl">
-  <button type="button" id="admClose">إغلاق</button>
-  <h2>لوحة الأدمن</h2>
+<dialog id="login" dir="rtl" aria-labelledby="logTitle">
+  <button type="button" class="x" id="logClose" aria-label="إغلاق">✕</button>
+  <img data-logo alt="">
+  <h2 id="logTitle">دخول الأدمن</h2>
+  <div id="admLogin">
+    <label>رقم الموبايل<input type="tel" id="admUser" maxlength="11" inputmode="numeric" autocomplete="username"></label>
+    <label>الباسورد<input type="password" id="admPass" autocomplete="current-password"></label>
+    <button type="button" class="main" id="admGo">دخول</button>
+  </div>
+  <p id="logMsg" role="status"></p>
+</dialog>
+<dialog id="adm" dir="rtl" aria-labelledby="admTitle">
+  <header><h2 id="admTitle">لوحة الأدمن</h2><button type="button" id="admClose">رجوع للموقع</button></header>
+  <main>
+    <div id="admOnline"><span>الزوار دلوقتي</span><b id="onlineN">…</b></div>
+    <div class="tabsA">
+      <button type="button" data-tab="admList" aria-pressed="true">الأصناف</button>
+      <button type="button" data-tab="admAcc" aria-pressed="false">بياناتي</button>
+      <button type="button" data-tab="admNew" aria-pressed="false">أدمن جديد</button>
+    </div>
+    <div id="admList"></div>
+    <section id="admAcc" hidden>
+      <label>الاسم<input id="newName"></label>
+      <label>رقم الموبايل<input type="tel" id="newUser" maxlength="11" inputmode="numeric"></label>
+      <label>باسورد جديد (اختياري)<input type="password" id="newPass" autocomplete="new-password"></label>
+      <button type="button" class="main" id="accSave">حفظ البيانات</button>
+    </section>
+    <section id="admNew" hidden>
+      <label>الاسم<input id="addName"></label>
+      <label>رقم الموبايل<input type="tel" id="addUser" maxlength="11" inputmode="numeric" autocomplete="off"></label>
+      <label>الباسورد (٨ على الأقل)<input type="password" id="addPass" autocomplete="new-password"></label>
+      <button type="button" class="main" id="addSave">إضافة الأدمن</button>
+    </section>
+  </main>
   <p id="admMsg" role="status"></p>
-  <p id="admOnline" hidden>الزوار دلوقتي: <b id="onlineN">…</b></p>
-  <div id="admLogin"><input type="tel" id="admUser" maxlength="11" inputmode="numeric" autocomplete="username" placeholder="رقم الموبايل" aria-label="رقم الموبايل"><input type="password" id="admPass" autocomplete="current-password" placeholder="الباسورد" aria-label="الباسورد"><button type="button" id="admGo">دخول</button></div>
-  <details id="admAcc" hidden>
-    <summary>بياناتي</summary>
-    <input id="newName" placeholder="الاسم" aria-label="الاسم">
-    <input type="tel" id="newUser" maxlength="11" inputmode="numeric" placeholder="رقم الموبايل" aria-label="رقم الموبايل الجديد">
-    <input type="password" id="newPass" autocomplete="new-password" placeholder="باسورد جديد (سيبه فاضي لو مش هتغيره)" aria-label="باسورد جديد">
-    <button type="button" id="accSave">حفظ البيانات</button>
-  </details>
-  <details id="admNew" hidden>
-    <summary>إضافة أدمن جديد</summary>
-    <input id="addName" placeholder="الاسم" aria-label="اسم الأدمن الجديد">
-    <input type="tel" id="addUser" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="رقم الموبايل" aria-label="رقم الأدمن الجديد">
-    <input type="password" id="addPass" autocomplete="new-password" placeholder="الباسورد (٨ على الأقل)" aria-label="باسورد الأدمن الجديد">
-    <button type="button" id="addSave">إضافة</button>
-  </details>
-  <div id="admList"></div>
 </dialog>
 <style>
-#menuBtn{background:none;color:var(--gold);font-size:28px;line-height:1;padding:8px}
+nav .wrap{max-width:none;padding-inline:8px 16px;justify-content:flex-start;gap:10px}
 nav .links{margin-inline-start:auto}
-#drawer{margin:0 0 0 auto;height:100%;max-height:100%;width:min(300px,85vw);border:0;padding:16px;background:var(--espresso);color:var(--foam)}
-#drawer::backdrop{background:#0008}
-#drawer button,#drawer summary,#drawer a{display:block;width:100%;text-align:start;background:none;color:inherit;font:inherit;font-weight:700;padding:14px 4px;cursor:pointer}
-#drawer>button,#drawer details{border-bottom:1px solid rgba(215,179,102,.25)}
-#drawer details a{padding-inline-start:24px;color:var(--gold)}
-#drawer #drClose{width:auto;border:0;font-size:22px}
-#adm{margin:0 auto 0 0;height:100%;max-height:100%;width:min(380px,92vw);border:0;padding:16px;background:#fff;color:#0f3a33;overflow-y:auto}
-#adm::backdrop{background:#0008}
-#adm input,#adm textarea,#adm button{font:inherit;padding:8px;border:1px solid #3f685b;border-radius:8px;background:#fff;color:#0f3a33}
-#adm input,#adm textarea{width:100%;box-sizing:border-box;margin:4px 0}
-#adm details{border-bottom:1px solid #e5d2b0;padding:6px 0}
-#adm h3{margin:18px 0 4px}
+#menuBtn{width:44px;height:44px;flex:none;display:grid;place-content:center;gap:5px;border-radius:12px;background:rgba(215,179,102,.12);border:1px solid rgba(215,179,102,.35)}
+#menuBtn i{display:block;width:22px;height:2px;border-radius:2px;background:var(--gold);transition:width .25s}
+#menuBtn i:nth-child(2){width:15px}
+#menuBtn:hover i{width:22px}
+dialog{transition:opacity .3s,transform .3s,overlay .3s allow-discrete,display .3s allow-discrete;opacity:0}
+dialog[open]{opacity:1}
+dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
+dialog button{cursor:pointer;font:inherit}
+#drawer{margin:0 0 0 auto;height:100%;max-height:100%;width:min(300px,85vw);border:0;padding:16px 20px;background:var(--espresso);color:var(--foam);transform:translateX(100%)}
+#drawer[open]{transform:none}
+.drHead{display:flex;justify-content:space-between;align-items:center;font-family:var(--display);font-size:26px;color:var(--gold);margin-bottom:12px}
+#drawer button,#drawer summary,#drawer a{display:block;width:100%;text-align:start;background:none;border:0;color:inherit;font:inherit;font-weight:700;padding:14px 10px;border-radius:10px;cursor:pointer}
+#drawer button:hover,#drawer summary:hover,#drawer a:hover{background:rgba(215,179,102,.12)}
+#drawer .drHead button{width:auto;font-size:18px}
+#drawer details a{padding-inline-start:28px;color:var(--gold)}
+#admOpen{border-top:1px solid rgba(215,179,102,.3)!important;margin-top:16px}
+#login,#adm{color:#0f3a33;border:0;background:#f7f2e7}
+#login{margin:auto;width:min(360px,92vw);padding:28px 24px;border-radius:22px;text-align:center;box-shadow:0 24px 70px #0007;transform:translateY(24px) scale(.95)}
+#login[open],#adm[open]{transform:none}
+#login img{height:70px;margin:auto;background:var(--espresso);border-radius:16px;padding:8px}
+#login .x{position:absolute;top:12px;inset-inline-end:12px;background:none}
+#adm{margin:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;transform:translateY(30px)}
+#adm header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--espresso);color:var(--gold)}
+#adm header button{background:none;color:var(--foam);border:1px solid var(--gold);border-radius:30px;padding:4px 14px}
+#adm main{max-width:640px;margin:auto;padding:16px 16px 90px}
+#admOnline{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;border-radius:18px;background:var(--roast);color:var(--foam)}
+#admOnline b{font-size:34px;color:var(--gold)}
+.tabsA{display:flex;gap:4px;margin:16px 0;padding:4px;border-radius:14px;background:#e9dfc8}
+.tabsA button{flex:1;padding:8px;border-radius:10px;background:none;color:inherit;font-weight:700}
+.tabsA button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px #0002}
+#login label,#adm label{display:block;text-align:start;font-size:14px;font-weight:700;margin-top:10px}
+#login input,#adm input,#adm textarea{display:block;width:100%;font:inherit;padding:10px 12px;margin:4px 0;border:1px solid #cdbf9f;border-radius:12px;background:#fff;color:#0f3a33}
+.main,#adm details button{margin-top:12px;padding:10px 18px;border-radius:12px;background:var(--roast);color:#fff;font-weight:700}
+.main{width:100%}
+#adm details button{margin-inline-end:8px}
+#adm details button.del{background:none;color:#a12a1d;border:1px solid #a12a1d}
+#adm h3{margin:20px 0 6px}
+#adm details{background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:8px}
+#adm summary{cursor:pointer;font-weight:700}
+#admMsg{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:400px;text-align:center;background:var(--gold);border-radius:30px;padding:8px;font-weight:700}
+#admMsg:empty{display:none}
+@starting-style{dialog[open]{opacity:0}#drawer[open]{transform:translateX(100%)}#login[open]{transform:translateY(24px) scale(.95)}#adm[open]{transform:translateY(30px)}}
 </style>
 <script>
 (function(){
-  const $=id=>document.getElementById(id), dlg=$("adm"), msg=t=>$("admMsg").textContent=t;
+  const $=id=>document.getElementById(id), dlg=$("adm"), msg=t=>$($("login").open?"logMsg":"admMsg").textContent=t;
   let user="", pass="", items=[];
   const digits=v=>v.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g,"").slice(0,11);
   ["admUser","newUser","addUser"].forEach(id=>$(id).oninput=e=>e.target.value=digits(e.target.value));
@@ -495,7 +539,7 @@ nav .links{margin-inline-start:auto}
     };
     d.appendChild(save);
     if(it){
-      const del=document.createElement("button"); del.textContent="مسح الصنف";
+      const del=document.createElement("button"); del.className="del"; del.textContent="مسح الصنف";
       del.onclick=()=>{ if(del.dataset.sure) run({action:"delete",id:it.id},"اتمسح"); else {del.dataset.sure=1;del.textContent="دوس تاني للتأكيد"} };
       d.appendChild(del);
     }
@@ -539,7 +583,12 @@ nav .links{margin-inline-start:auto}
       ["addName","addUser","addPass"].forEach(id=>$(id).value=""); msg("الأدمن اتضاف");
     }catch(e){msg("مانفعش: "+e.message)}
   };
-  $("admOpen").onclick=()=>{drawer.close();dlg.showModal()};
+  $("admOpen").onclick=()=>{drawer.close(); (items.length&&pass?dlg:$("login")).showModal()};
+  $("logClose").onclick=()=>$("login").close();
+  $("admPass").onkeydown=e=>{ if(e.key==="Enter") $("admGo").click() };
+  $("login").querySelector("img").src=LOGO;
+  const tabs=dlg.querySelectorAll("[data-tab]");
+  tabs.forEach(t=>t.onclick=()=>{msg(""); tabs.forEach(x=>{x.setAttribute("aria-pressed",x===t);$(x.dataset.tab).hidden=x!==t})});
   $("accSave").onclick=async()=>{
     const u=$("newUser").value, p=$("newPass").value;
     if(!u || !$("newName").value.trim()) return msg("اكتب الاسم ورقم الموبايل");
@@ -556,8 +605,8 @@ nav .links{margin-inline-start:auto}
     user=$("admUser").value; pass=$("admPass").value; msg("لحظة...");
     try{
       const d=await call({action:"seed",items:DEFAULTS});
-      $("newName").value=d.name; $("admNew").hidden=false; $("admOnline").hidden=false; showOnline();
-      $("admLogin").hidden=true; $("admAcc").hidden=false; $("newUser").value=user; draw(); msg("");
+      $("newName").value=d.name; showOnline();
+      msg(""); $("admPass").value=""; $("login").close(); dlg.showModal(); $("newUser").value=user; draw(); msg("");
     }catch(e){pass="";msg("مانفعش: "+e.message)}
   };
   if(API) fetch(API).then(r=>r.json()).then(d=>{
