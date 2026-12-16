@@ -190,7 +190,7 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
 
 <nav>
   <div class="wrap">
-    <button type="button" id="menuBtn" aria-label="القائمة" aria-haspopup="dialog"><i></i><i></i><i></i></button>
+    <button type="button" id="menuBtn" aria-expanded="false" aria-label="القائمة" aria-haspopup="dialog"><i></i><i></i><i></i></button>
     <a href="#top" class="brand" aria-label="Teta coffee"><img data-logo alt="تيتا Coffee"></a>
     <div class="links">
       <a href="#gallery">المكان</a>
@@ -434,31 +434,37 @@ document.getElementById("send").onclick=()=>{
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.35});
 document.querySelectorAll(".shot").forEach(s=>io.observe(s));
 
-/* معرض الصور: تحريك رأسي تلقائي */
-(function(){
-  const stage=document.getElementById("stage"),track=document.getElementById("track"),dots=document.getElementById("dots");
-  const slides=[...track.children], n=slides.length;
-  track.appendChild(slides[0].cloneNode(true));
-  const tot=n+1;
-  track.style.width=tot*100+"%";
-  [...track.children].forEach(s=>{s.style.width=100/tot+"%";s.style.height="100%";s.style.minHeight="0"});
-  let idx=0,timer=null;
-  const go=(i,anim=true)=>{idx=i;track.style.transition=anim?"transform .9s cubic-bezier(.65,0,.35,1)":"none";track.style.transform="translateX(-"+idx*100/tot+"%)";mark()};
-  const mark=()=>[...dots.children].forEach((d,k)=>d.setAttribute("aria-current",k===idx%n));
-  slides.forEach((_,k)=>{const d=document.createElement("button");d.type="button";d.setAttribute("aria-label","صورة "+(k+1));d.onclick=()=>{go(k);restart()};dots.appendChild(d)});
-  track.addEventListener("transitionend",()=>{if(idx===n){go(0,false)}});
-  const next=()=>go(idx+1);
-  const stop=()=>{clearInterval(timer);timer=null};
-  const start=()=>{if(!timer&&!matchMedia("(prefers-reduced-motion: reduce)").matches)timer=setInterval(next,2000)};
-  const restart=()=>{stop();start()};
-  stage.addEventListener("pointerenter",stop);stage.addEventListener("pointerleave",start);
-  document.addEventListener("visibilitychange",()=>document.hidden?stop():start());
-  new IntersectionObserver(es=>es[0].isIntersecting?start():stop(),{threshold:.2}).observe(stage);
-  mark();
-})();
+/* معرض الصور: صور الدرايف، ولو مفيش نعرض الصور الأصلية */
+const imgUrl=id=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1280";
+const stage=document.getElementById("stage"),track=document.getElementById("track"),dots=document.getElementById("dots");
+const DEF_SHOTS=[...track.children].map(f=>f.cloneNode(true));
+let idx=0,n=0,timer=null,shown="[]";
+const go=(i,anim=true)=>{idx=i;track.style.transition=anim?"transform .9s cubic-bezier(.65,0,.35,1)":"none";track.style.transform="translateX(-"+idx*100/(n+1)+"%)";[...dots.children].forEach((d,k)=>d.setAttribute("aria-current",k===idx%n))};
+const stop=()=>{clearInterval(timer);timer=null};
+const start=()=>{if(!timer&&n>1&&!matchMedia("(prefers-reduced-motion: reduce)").matches)timer=setInterval(()=>{if(idx>=n)go(0,false);else go(idx+1)},2500)};
+function build(slides){
+  stop(); n=slides.length; track.textContent=""; dots.textContent="";
+  track.append(...slides, slides[0].cloneNode(true));
+  track.style.width=(n+1)*100+"%";
+  [...track.children].forEach(f=>{f.style.width=100/(n+1)+"%";f.style.height="100%";f.style.minHeight="0"});
+  slides.forEach((_,k)=>{const d=document.createElement("button");d.type="button";d.setAttribute("aria-label","صورة "+(k+1));d.onclick=()=>{stop();go(k);start()};dots.appendChild(d)});
+  go(0,false); start();
+}
+function setShots(ids){
+  if(!Array.isArray(ids)||JSON.stringify(ids)===shown) return;
+  shown=JSON.stringify(ids);
+  try{localStorage.setItem("imgs",shown)}catch(e){}
+  build(ids.length?ids.map(id=>{const f=document.createElement("figure"),m=document.createElement("img");f.className="shot";m.referrerPolicy="no-referrer";m.alt="صورة من تيتا كوفي";m.src=imgUrl(id);f.appendChild(m);return f}):DEF_SHOTS.map(f=>f.cloneNode(true)));
+}
+track.addEventListener("transitionend",()=>{if(idx===n)go(0,false)});
+stage.addEventListener("pointerenter",stop);stage.addEventListener("pointerleave",start);
+document.addEventListener("visibilitychange",()=>document.hidden?stop():start());
+build(DEF_SHOTS.map(f=>f.cloneNode(true)));
+try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
 </script>
+<div id="scrim" hidden></div>
 <dialog id="drawer" dir="rtl" aria-label="القائمة">
-  <div class="drHead"><b>تيتا Coffee</b><button type="button" id="drClose" aria-label="إغلاق">✕</button></div>
+  <div class="drHead"><b>تيتا Coffee</b></div>
   <button type="button" data-go="blends">التوليفات</button>
   <button type="button" data-go="order">اعمل أوردر</button>
   <details>
@@ -466,9 +472,9 @@ document.querySelectorAll(".shot").forEach(s=>io.observe(s));
     <a href="tel:+201555887533">اتصال</a>
     <a href="https://wa.me/201555887533" target="_blank" rel="noopener">واتساب</a>
   </details>
+  <button type="button" id="admOpen">دخول الأدمن</button>
   <button type="button" id="install">⬇ تثبيت التطبيق</button>
   <p id="iosHelp" hidden></p>
-  <button type="button" id="admOpen">دخول الأدمن</button>
 </dialog>
 <dialog id="login" dir="rtl" aria-labelledby="logTitle">
   <button type="button" class="x" id="logClose" aria-label="إغلاق">✕</button>
@@ -490,11 +496,29 @@ document.querySelectorAll(".shot").forEach(s=>io.observe(s));
       <button type="button" data-tab="admAcc" aria-pressed="false">بياناتي</button>
       <button type="button" data-tab="admNew" aria-pressed="false">أدمن جديد</button>
       <button type="button" data-tab="admAds" aria-pressed="false">الإعلانات</button>
+      <button type="button" data-tab="admImgs" aria-pressed="false">الصور</button>
     </div>
     <div id="admList"></div>
+    <section id="admImgs" hidden>
+      <div class="box">
+        <h3>صور الرئيسية</h3>
+        <p>الصور دي بتظهر بالترتيب في الشريط اللي في الصفحة الرئيسية.</p>
+        <div id="imgGrid"></div>
+        <button type="button" class="main" id="imgSeed" hidden>انقل الصور الحالية للدرايف</button>
+        <button type="button" class="main" id="imgAdd">+ إضافة صورة</button>
+        <input type="file" id="imgFile" accept="image/*" multiple hidden>
+      </div>
+    </section>
     <section id="admAds" hidden>
-      <label>الإعلانات (كل إعلان في سطر)<textarea id="adsText" rows="6"></textarea></label>
-      <button type="button" class="main" id="adsSave">حفظ الإعلانات</button>
+      <div class="box">
+        <h3 id="adsTitle">نشر إعلان</h3>
+        <textarea id="adsText" rows="4" maxlength="300" placeholder="اكتب نص الإعلان هنا..." aria-label="نص الإعلان"></textarea>
+        <span id="adsCount">0/300</span>
+        <button type="button" class="main" id="adsSave">نشر</button>
+        <button type="button" id="adsCancel" hidden>إلغاء التعديل</button>
+        <h3 style="margin-top:20px">آخر الإعلانات</h3>
+        <ul id="adsList"></ul>
+      </div>
     </section>
     <section id="admAcc" hidden>
       <label>الاسم<input id="newName"></label>
@@ -514,10 +538,12 @@ document.querySelectorAll(".shot").forEach(s=>io.observe(s));
 <style>
 nav .wrap{max-width:none;padding-inline:8px 16px;justify-content:flex-start;gap:10px}
 nav .links{margin-inline-start:auto}
-#menuBtn{width:44px;height:44px;flex:none;display:grid;place-content:center;gap:5px;border-radius:12px;background:rgba(215,179,102,.12);border:1px solid rgba(215,179,102,.35)}
-#menuBtn i{display:block;width:22px;height:2px;border-radius:2px;background:var(--gold);transition:width .25s}
-#menuBtn i:nth-child(2){width:15px}
-#menuBtn:hover i{width:22px}
+#menuBtn{width:34px;height:34px;flex:none;display:grid;place-content:center;justify-items:start;gap:5px;background:none;border:0;padding:0}
+#menuBtn i{display:block;width:20px;height:2px;border-radius:2px;background:var(--gold);transition:transform .35s cubic-bezier(.65,0,.35,1),opacity .2s,width .35s}
+#menuBtn i:nth-child(2){width:14px}
+#menuBtn[aria-expanded=true] i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+#menuBtn[aria-expanded=true] i:nth-child(2){opacity:0;width:0}
+#menuBtn[aria-expanded=true] i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 dialog{transition:opacity .3s,transform .3s,overlay .3s allow-discrete,display .3s allow-discrete;opacity:0}
 dialog[open]{opacity:1}
 dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
@@ -529,7 +555,6 @@ dialog button{cursor:pointer;font:inherit}
 #drawer button:hover,#drawer summary:hover,#drawer a:hover{background:rgba(215,179,102,.12)}
 #drawer .drHead button{width:auto;font-size:18px}
 #drawer details a{padding-inline-start:28px;color:var(--gold)}
-#admOpen{border-top:1px solid rgba(215,179,102,.3)!important;margin-top:16px}
 #login,#adm{color:#0f3a33;border:0;background:#f7f2e7}
 #login{margin:auto;width:min(360px,92vw);padding:28px 24px;border-radius:22px;text-align:center;box-shadow:0 24px 70px #0007;transform:translateY(24px) scale(.95)}
 #login[open],#adm[open]{transform:none}
@@ -556,6 +581,33 @@ dialog button{cursor:pointer;font:inherit}
 #admMsg{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:400px;text-align:center;background:var(--gold);border-radius:30px;padding:8px;font-weight:700}
 #admMsg:empty{display:none}
 #drawer [hidden]{display:none!important}
+#drawer{position:fixed;inset:55px 0 0 auto;height:auto;max-height:none;margin:0;z-index:70;overflow-y:auto}
+#scrim{position:fixed;inset:55px 0 0;z-index:65;background:#0009;backdrop-filter:blur(4px)}
+#scrim[hidden]{display:none}
+#admAds .box{background:var(--espresso);color:var(--foam);border-radius:18px;padding:16px}
+#admAds h3{margin:0 0 8px;color:var(--gold)}
+#adm #adsText{background:#0b2a25;color:var(--foam);border-color:rgba(215,179,102,.35)}
+#adsCount{display:block;font-size:13px;color:var(--crema)}
+#admAds .main{background:var(--gold);color:var(--ink)}
+#adsList li{display:flex;align-items:center;gap:8px;list-style:none;padding:10px 0;border-top:1px solid rgba(215,179,102,.25)}
+#adsList div{flex:1;min-width:0;overflow-wrap:anywhere}
+#adsList small{display:block;color:var(--crema);opacity:.7}
+#adsList button{flex:none;min-width:36px;height:36px;border-radius:18px;background:none;border:1px solid rgba(215,179,102,.35);color:var(--gold);padding:0 8px}
+#adsList button.del{color:#ff9d94}
+.tabsA{flex-wrap:wrap}
+.tabsA button{flex:1 1 30%}
+#admImgs .box{background:var(--espresso);color:var(--foam);border-radius:18px;padding:16px}
+#admImgs h3{margin:0;color:var(--gold)}
+#imgGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#imgGrid figure{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:var(--roast)}
+#imgGrid img{width:100%;height:100%;object-fit:cover}
+#imgGrid b{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center}
+#imgGrid div{position:absolute;bottom:6px;left:6px;display:flex;gap:6px;direction:ltr}
+#imgGrid button{min-width:36px;height:36px;border-radius:18px;border:0;background:#000a;color:#fff}
+#imgGrid button.del{background:#c0392bdd}
+#imgGrid button:disabled{opacity:.35}
+#imgSeed[hidden]{display:none}
+#admImgs .main{background:var(--gold);color:var(--ink)}
 @starting-style{dialog[open]{opacity:0}#drawer[open]{transform:translateX(100%)}#login[open]{transform:translateY(24px) scale(.95)}#adm[open]{transform:translateY(30px)}}
 </style>
 <script>
@@ -605,11 +657,16 @@ dialog button{cursor:pointer;font:inherit}
     });
   }
   const drawer=$("drawer");
-  $("menuBtn").onclick=()=>drawer.showModal();
-  $("drClose").onclick=()=>drawer.close();
-  drawer.onclick=e=>{ if(e.target===drawer||e.target.closest("a")) drawer.close() };
+  const menu=$("menuBtn"), scrim=$("scrim");
+  const sync=()=>{ menu.setAttribute("aria-expanded",drawer.open); scrim.hidden=!drawer.open; document.body.style.overflow=drawer.open?"hidden":"" };
+  menu.onclick=()=>{ drawer.open?drawer.close():drawer.show(); sync() };
+  scrim.onclick=()=>drawer.close();
+  drawer.addEventListener("close",sync);
+  addEventListener("keydown",e=>{ if(e.key==="Escape"&&drawer.open) drawer.close() });
+  
+  drawer.onclick=e=>{ if(e.target.closest("a")) drawer.close() };
   drawer.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
-    drawer.close();
+    drawer.close(); sync();
     if(b.dataset.go==="blends") showTab("blends");
     $("shop").scrollIntoView();
   });
@@ -655,22 +712,85 @@ dialog button{cursor:pointer;font:inherit}
     const box=$("ticker"), tr=$("tickTrack"); tr.textContent=""; box.hidden=!list.length;
     if(!list.length) return;
     const half=[]; while(half.length<4) half.push(...list);
-    half.concat(half).forEach(t=>{const e=document.createElement("span"); e.textContent=t; tr.appendChild(e)});
-    tr.style.animationDuration=Math.max(12,half.join("").length/5)+"s";
+    half.concat(half).forEach(t=>{const e=document.createElement("span"); e.textContent=t.t||t; tr.appendChild(e)});
+    tr.style.animationDuration=Math.max(12,half.map(a=>a.t||a).join("").length/5)+"s";
   }
   try{showAds(JSON.parse(localStorage.getItem("ads")||"[]"))}catch(e){}
-  const setAds=list=>{ if(!list) return; showAds(list); $("adsText").value=list.join("\n"); try{localStorage.setItem("ads",JSON.stringify(list))}catch(e){} };
-  $("adsSave").onclick=async()=>{
+  let ads=[], editing=-1;
+  const count=()=>$("adsCount").textContent=$("adsText").value.length+"/300";
+  const reset=()=>{ editing=-1; $("adsText").value=""; $("adsTitle").textContent="نشر إعلان"; $("adsSave").textContent="نشر"; $("adsCancel").hidden=true; count() };
+  function setAds(list){
+    if(!list) return;
+    ads=list.map(a=>typeof a==="string"?{t:a,d:""}:a); showAds(ads);
+    try{localStorage.setItem("ads",JSON.stringify(ads))}catch(e){}
+    const ul=$("adsList"); ul.textContent=ads.length?"":"مفيش إعلانات معروضة.";
+    ads.forEach((a,i)=>{
+      const li=document.createElement("li"), box=document.createElement("div"), sm=document.createElement("small");
+      box.textContent=a.t; sm.textContent=a.d?new Date(a.d).toLocaleDateString("ar-EG",{day:"numeric",month:"long"}):""; box.appendChild(sm);
+      const ed=document.createElement("button"), del=document.createElement("button");
+      ed.type=del.type="button"; ed.textContent="✎"; ed.setAttribute("aria-label","تعديل"); del.textContent="✕"; del.className="del"; del.setAttribute("aria-label","حذف");
+      ed.onclick=()=>{ editing=i; $("adsText").value=a.t; $("adsTitle").textContent="تعديل إعلان"; $("adsSave").textContent="حفظ التعديل"; $("adsCancel").hidden=false; count(); $("adsText").focus() };
+      del.onclick=()=>{ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent="تأكيد؟"; return } publish(ads.filter((_,k)=>k!==i),"الإعلان اتمسح") };
+      li.append(box,ed,del); ul.appendChild(li);
+    });
+  }
+  async function publish(list,done){
     msg("لحظة...");
-    try{ const d=await call({action:"ads",ads:$("adsText").value.split("\n").map(t=>t.trim()).filter(Boolean)}); setAds(d.ads); msg("الإعلانات اتحفظت") }
+    try{ const d=await call({action:"ads",ads:list}); reset(); setAds(d.ads); msg(done) }
     catch(e){msg("مانفعش: "+e.message)}
+  }
+  $("adsText").oninput=count;
+  $("adsCancel").onclick=reset;
+  $("adsSave").onclick=()=>{
+    const t=$("adsText").value.replace(/\s+/g," ").trim();
+    if(!t) return msg("اكتب نص الإعلان");
+    if(editing<0 && ads.length>=10) return msg("أقصى عدد ١٠ إعلانات، امسح واحد الأول");
+    publish(editing<0?[{t,d:new Date().toISOString()},...ads]:ads.map((a,i)=>i===editing?{t,d:a.d}:a), editing<0?"الإعلان اتنشر":"التعديل اتحفظ");
   };
+  let imgs=[];
+  function setImgs(list){
+    if(!Array.isArray(list)) return;
+    imgs=list; setShots(list);
+    $("imgSeed").hidden=!!list.length;
+    const g=$("imgGrid"); g.textContent="";
+    list.forEach((id,i)=>{
+      const card=document.createElement("figure"), m=document.createElement("img"), num=document.createElement("b"), bar=document.createElement("div");
+      m.referrerPolicy="no-referrer"; m.alt="صورة "+(i+1); m.src=imgUrl(id); num.textContent=i+1;
+      const btn=(t,label,off,fn)=>{const b=document.createElement("button"); b.type="button"; b.textContent=t; b.setAttribute("aria-label",label); b.disabled=off; b.onclick=()=>fn(b); bar.appendChild(b); return b};
+      const move=d=>{const l=[...imgs]; [l[i],l[i+d]]=[l[i+d],l[i]]; imgCall({action:"imgOrder",ids:l},"الترتيب اتحفظ")};
+      btn("🗑","حذف",false,b=>{ if(!b.dataset.sure){b.dataset.sure=1;b.textContent="تأكيد؟";return} imgCall({action:"imgDel",id},"الصورة اتمسحت") }).className="del";
+      btn("↓","تأخير",i===list.length-1,()=>move(1));
+      btn("↑","تقديم",i===0,()=>move(-1));
+      card.append(m,num,bar); g.appendChild(card);
+    });
+  }
+  let busy=false;
+  async function imgCall(body,done){
+    if(busy) return; busy=true; msg("لحظة...");
+    try{ const d=await call(body); setImgs(d.imgs); msg(done) }catch(e){msg("مانفعش: "+e.message)}
+    busy=false;
+  }
+  const shrink=src=>new Promise((ok,no)=>{const m=new Image(); m.onload=()=>{const k=Math.min(1,1280/Math.max(m.width,m.height)), c=document.createElement("canvas"); c.width=m.width*k; c.height=m.height*k; c.getContext("2d").drawImage(m,0,0,c.width,c.height); ok(c.toDataURL("image/jpeg",.8).split(",")[1])}; m.onerror=()=>no(new Error("الملف ده مش صورة مدعومة")); m.src=src});
+  async function upload(sources){
+    if(busy) return; busy=true;
+    try{
+      for(let k=0;k<sources.length;k++){
+        msg("بيرفع "+(k+1)+" من "+sources.length+"...");
+        const d=await call({action:"imgAdd",data:await shrink(sources[k])}); setImgs(d.imgs);
+      }
+      msg("الصور اترفعت");
+    }catch(e){msg("مانفعش: "+e.message)}
+    busy=false;
+  }
+  $("imgAdd").onclick=()=>$("imgFile").click();
+  $("imgFile").onchange=async e=>{const urls=[...e.target.files].map(f=>URL.createObjectURL(f)); e.target.value=""; await upload(urls); urls.forEach(u=>URL.revokeObjectURL(u))};
+  $("imgSeed").onclick=()=>upload(DEF_SHOTS.map(f=>f.querySelector("img").src));
   const enter=async(show)=>{
     if(!API) return msg("لسه ما حطيتش رابط Apps Script في الفايل");
       msg("لحظة...");
     try{
       const d=await call({action:"seed",items:DEFAULTS});
-      $("newName").value=d.name; setAds(d.ads); showOnline();
+      $("newName").value=d.name; setAds(d.ads); setImgs(d.imgs); showOnline();
       msg(""); $("admPass").value=""; $("login").close(); save(); if(show) openDash(); $("newUser").value=user; draw(); msg("");
     }catch(e){ if(e.message.includes("غلط")) sessionStorage.removeItem("adm"); pass="";msg("مانفعش: "+e.message)}
   };
@@ -682,7 +802,7 @@ dialog button{cursor:pointer;font:inherit}
   const old=JSON.parse(sessionStorage.getItem("adm")||"null");
   if(old){ ({user,pass}=old); enter(!!sessionStorage.getItem("admView")) }
   if(API) fetch(API).then(r=>r.json()).then(d=>{
-    if(d.ok) setAds(d.ads);
+    if(d.ok){ setAds(d.ads); setShots(d.imgs) }
     if(!d.ok||!d.items.length||JSON.stringify(d.items)===CACHE) return;
     if(store(d.items) && !Object.keys(cart).length && !dlg.open) location.reload();
   }).catch(()=>{});
