@@ -437,7 +437,7 @@ document.querySelectorAll(".shot").forEach(s=>io.observe(s));
   <p id="logMsg" role="status"></p>
 </dialog>
 <dialog id="adm" dir="rtl" aria-labelledby="admTitle">
-  <header><h2 id="admTitle">لوحة الأدمن</h2><button type="button" id="admClose">رجوع للموقع</button></header>
+  <header><h2 id="admTitle">لوحة الأدمن</h2><div><button type="button" id="admOut">خروج</button> <button type="button" id="admClose">رجوع للموقع</button></div></header>
   <main>
     <div id="admOnline"><span>الزوار دلوقتي</span><b id="onlineN">…</b></div>
     <div class="tabsA">
@@ -583,7 +583,7 @@ dialog button{cursor:pointer;font:inherit}
       ["addName","addUser","addPass"].forEach(id=>$(id).value=""); msg("الأدمن اتضاف");
     }catch(e){msg("مانفعش: "+e.message)}
   };
-  $("admOpen").onclick=()=>{drawer.close(); (items.length&&pass?dlg:$("login")).showModal()};
+  $("admOpen").onclick=()=>{drawer.close(); if(items.length&&pass) openDash(); else $("login").showModal()};
   $("logClose").onclick=()=>$("login").close();
   $("admPass").onkeydown=e=>{ if(e.key==="Enter") $("admGo").click() };
   $("login").querySelector("img").src=LOGO;
@@ -596,19 +596,26 @@ dialog button{cursor:pointer;font:inherit}
     msg("لحظة...");
     try{
       await call({action:"account",newName:$("newName").value,newUser:u,newPass:p});
-      user=u; if(p) pass=p; $("newPass").value=""; msg("بياناتك اتحفظت");
+      user=u; if(p) pass=p; save(); $("newPass").value=""; msg("بياناتك اتحفظت");
     }catch(e){msg("مانفعش: "+e.message)}
   };
-  $("admClose").onclick=()=>{ if(pass) location.reload(); else dlg.close() };
-  $("admGo").onclick=async()=>{
+  $("admClose").onclick=()=>{ sessionStorage.removeItem("admView"); if(pass) location.reload(); else dlg.close() };
+  const enter=async(show)=>{
     if(!API) return msg("لسه ما حطيتش رابط Apps Script في الفايل");
-    user=$("admUser").value; pass=$("admPass").value; msg("لحظة...");
+      msg("لحظة...");
     try{
       const d=await call({action:"seed",items:DEFAULTS});
       $("newName").value=d.name; showOnline();
-      msg(""); $("admPass").value=""; $("login").close(); dlg.showModal(); $("newUser").value=user; draw(); msg("");
-    }catch(e){pass="";msg("مانفعش: "+e.message)}
+      msg(""); $("admPass").value=""; $("login").close(); save(); if(show) openDash(); $("newUser").value=user; draw(); msg("");
+    }catch(e){ if(e.message.includes("غلط")) sessionStorage.removeItem("adm"); pass="";msg("مانفعش: "+e.message)}
   };
+  const save=()=>sessionStorage.setItem("adm",JSON.stringify({user,pass}));
+  const openDash=()=>{ sessionStorage.setItem("admView","1"); if(!dlg.open) dlg.showModal(); showOnline() };
+  dlg.addEventListener("close",()=>sessionStorage.removeItem("admView"));
+  $("admGo").onclick=()=>{ user=$("admUser").value; pass=$("admPass").value; enter(true) };
+  $("admOut").onclick=()=>{ sessionStorage.removeItem("adm"); sessionStorage.removeItem("admView"); location.reload() };
+  const old=JSON.parse(sessionStorage.getItem("adm")||"null");
+  if(old){ ({user,pass}=old); enter(!!sessionStorage.getItem("admView")) }
   if(API) fetch(API).then(r=>r.json()).then(d=>{
     if(!d.ok||!d.items.length||JSON.stringify(d.items)===CACHE) return;
     if(store(d.items) && !Object.keys(cart).length && !dlg.open) location.reload();
