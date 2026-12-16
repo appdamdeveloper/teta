@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teta coffee | مطحنة بن – الإسكندرية</title>
+<title>تيتا كوفي ستور</title>
 <meta name="description" content="مطحنة Teta coffee في السيوف، الإسكندرية: قهوة مختصة، توليفات متوازنة، اسبريسو و V60. اطلب أونلاين عبر واتساب.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -145,6 +145,12 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
 @media(min-width:760px){.bar{inset-inline:auto 24px;min-width:340px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.shot.reveal figcaption{opacity:1;transform:none}.hero{background-attachment:scroll}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0f3a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تيتا كوفي ستور">
 </head>
 <body>
 
@@ -423,6 +429,8 @@ document.querySelectorAll(".shot").forEach(s=>io.observe(s));
     <a href="tel:+201555887533">اتصال</a>
     <a href="https://wa.me/201555887533" target="_blank" rel="noopener">واتساب</a>
   </details>
+  <button type="button" id="install">⬇ تثبيت التطبيق</button>
+  <p id="iosHelp" hidden></p>
   <button type="button" id="admOpen">دخول الأدمن</button>
 </dialog>
 <dialog id="login" dir="rtl" aria-labelledby="logTitle">
@@ -505,6 +513,7 @@ dialog button{cursor:pointer;font:inherit}
 #adm summary{cursor:pointer;font-weight:700}
 #admMsg{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:400px;text-align:center;background:var(--gold);border-radius:30px;padding:8px;font-weight:700}
 #admMsg:empty{display:none}
+#drawer [hidden]{display:none!important}
 @starting-style{dialog[open]{opacity:0}#drawer[open]{transform:translateX(100%)}#login[open]{transform:translateY(24px) scale(.95)}#adm[open]{transform:translateY(30px)}}
 </style>
 <script>
@@ -620,6 +629,23 @@ dialog button{cursor:pointer;font:inherit}
     if(!d.ok||!d.items.length||JSON.stringify(d.items)===CACHE) return;
     if(store(d.items) && !Object.keys(cart).length && !dlg.open) location.reload();
   }).catch(()=>{});
+})();
+</script>
+<script>
+(function(){
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const btn=document.getElementById("install"), help=document.getElementById("iosHelp");
+  let ask=null;
+  if(matchMedia("(display-mode: standalone)").matches || navigator.standalone) btn.hidden=true;
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault(); ask=e});
+  addEventListener("appinstalled",()=>btn.hidden=true);
+  btn.onclick=async()=>{
+    if(ask){ await ask.prompt(); ask=null; return }
+    help.hidden=false;
+    help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)
+      ? "على الآيفون: دوس زرار المشاركة، وبعدين «إضافة إلى الشاشة الرئيسية»."
+      : "من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».";
+  };
 })();
 </script>
 </body>
