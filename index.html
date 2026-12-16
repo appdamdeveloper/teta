@@ -442,6 +442,8 @@ document.getElementById("send").onclick=()=>{
     + rows.map(i=>"- "+i.name+(i.origins?" ("+origin[i.id]+")":"")+(i.hasRoast?" (تحميص "+roast[i.id]+")":"")+": "+fmt(cart[i.id])+(i.price?" = "+egp(cost(i)):"")).join("\n")
     + "\n\nالإجمالي: "+egp(total)+(unpriced?" (بدون الأصناف اللي سعرها غير محدد)":"")
     + "\n\nشكراً";
+  if(API) fetch(API,{method:"POST",keepalive:true,body:JSON.stringify({action:"order",name,phone,addr,total,
+    details:rows.map(i=>i.name+(i.origins?" ("+origin[i.id]+")":"")+(i.hasRoast?" (تحميص "+roast[i.id]+")":"")+": "+fmt(cart[i.id])).join("، ")})}).catch(()=>{});
   window.open("https://wa.me/"+PHONE+"?text="+encodeURIComponent(msg),"_blank","noopener");
 };
 
@@ -506,13 +508,15 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
   <header><h2 id="admTitle">لوحة الأدمن</h2><div><button type="button" id="admOut">خروج</button> <button type="button" id="admClose">رجوع للموقع</button></div></header>
   <main>
     <div id="admHome">
+<div class="rev"><span>الإيرادات</span><b id="revN">…</b></div>
 <div class="who"><b id="whoName">الأدمن</b><span>مدير</span></div>
 <div id="admOnline"><span>الزوار دلوقتي</span><b id="onlineN">…</b></div>
-<nav class="rows"><button type="button" data-tab="admList"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a5 5 0 01-5 5h-1a5 5 0 01-5-5zM16 9h2a3 3 0 010 6h-2M8 2v3M12 2v3"/></svg></span><b>الأصناف</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admImgs"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M9 9h.01"/></svg></span><b>صور الرئيسية</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admAds"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5zM19 9a4 4 0 010 6"/></svg></span><b>الإعلانات</b><span class="ch" aria-hidden="true">‹</span></button></nav>
+<nav class="rows"><button type="button" data-tab="admOrders"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 12l2 2 4-4"/></svg></span><b>تأكيد الطلبات <em id="pendN" hidden></em></b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admList"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a5 5 0 01-5 5h-1a5 5 0 01-5-5zM16 9h2a3 3 0 010 6h-2M8 2v3M12 2v3"/></svg></span><b>الأصناف</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admImgs"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M9 9h.01"/></svg></span><b>صور الرئيسية</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admAds"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5zM19 9a4 4 0 010 6"/></svg></span><b>الإعلانات</b><span class="ch" aria-hidden="true">‹</span></button></nav>
 <nav class="rows"><button type="button" data-tab="admAcc"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span><b>بياناتي</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admNew"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 9v6M9 12h6"/></svg></span><b>إضافة أدمن</b><span class="ch" aria-hidden="true">‹</span></button></nav>
 </div>
 <button type="button" id="admBack" hidden>‹ رجوع</button>
     <div id="admList" hidden></div>
+    <section id="admOrders" hidden></section>
     <section id="admImgs" hidden>
       <div class="box">
         <h3>صور الرئيسية</h3>
@@ -668,6 +672,17 @@ dialog button{cursor:pointer;font:inherit}
 #adm #admList details,#adm #admAcc,#adm #admNew{color:#0f3a33}
 #adm #admAcc,#adm #admNew{background:#f7f2e7;border-radius:22px;padding:8px 16px 16px}
 #adm details{background:#f7f2e7}
+.rev{text-align:right;margin-bottom:12px}
+.rev span{display:block;font-size:14px;opacity:.7}
+.rev b{font-size:40px;line-height:1.3;color:var(--gold)}
+#pendN{font-style:normal;font-size:12px;background:#c0392b;color:#fff;border-radius:20px;padding:1px 9px}
+#pendN[hidden]{display:none}
+#admOrders article{background:#f7f2e7;color:#0f3a33;border-radius:20px;padding:14px 16px;margin-bottom:10px;overflow-wrap:anywhere}
+#adm #admOrders h3{margin:0;color:#175045;font-size:16px}
+#admOrders small{opacity:.7}
+#admOrders article div{display:flex;gap:8px;margin-top:8px}
+#admOrders article button{flex:1;padding:10px;border-radius:12px;font-weight:700;border:1px solid #a12a1d;background:none;color:#a12a1d}
+#admOrders article button.yes{background:#175045;border-color:#175045;color:#fff}
 @starting-style{dialog[open]{opacity:0}#drawer[open]{transform:translateX(100%)}#login[open]{transform:translateY(24px) scale(.95)}#adm[open]{transform:translateY(30px)}}
 </style>
 <script>
@@ -744,7 +759,7 @@ dialog button{cursor:pointer;font:inherit}
     if(!pass || !dlg.open || document.hidden) return;
     try{
       const d=await (await fetch(API,{method:"POST",body:JSON.stringify({action:"online",user,pass})})).json();
-      if(d.ok) $("onlineN").textContent=d.online;
+      if(d.ok){ $("onlineN").textContent=d.online; setStats(d) }
     }catch(e){}
   }
   setInterval(showOnline,30000);
@@ -763,7 +778,7 @@ dialog button{cursor:pointer;font:inherit}
   $("login").querySelector("img").src=LOGO;
   const tabs=dlg.querySelectorAll("[data-tab]");
   const view=id=>{ msg(""); $("admHome").hidden=!!id; $("admBack").hidden=!id; tabs.forEach(x=>$(x.dataset.tab).hidden=x.dataset.tab!==id); dlg.scrollTop=0 };
-  tabs.forEach(t=>t.onclick=()=>view(t.dataset.tab));
+  tabs.forEach(t=>t.onclick=()=>{ view(t.dataset.tab); if(t.dataset.tab==="admOrders") orderCall({action:"orders"},"") });
   $("admBack").onclick=()=>view("");
   $("accSave").onclick=async()=>{
     const u=$("newUser").value, p=$("newPass").value;
@@ -853,12 +868,48 @@ dialog button{cursor:pointer;font:inherit}
   $("imgAdd").onclick=()=>$("imgFile").click();
   $("imgFile").onchange=async e=>{const urls=[...e.target.files].map(f=>URL.createObjectURL(f)); e.target.value=""; await upload(urls); urls.forEach(u=>URL.revokeObjectURL(u))};
   $("imgSeed").onclick=()=>upload(DEF_SHOTS.map(f=>f.querySelector("img").src));
+  const egpA=v=>Number(v||0).toLocaleString("ar-EG")+" جنيه";
+  function setStats(d){
+    if(d.revenue===undefined) return;
+    $("revN").textContent=egpA(d.revenue);
+    $("pendN").textContent=Number(d.pending).toLocaleString("ar-EG"); $("pendN").hidden=!d.pending;
+  }
+  function setOrders(d){
+    setStats(d); if(!d.orders) return;
+    const box=$("admOrders"); box.textContent=d.orders.length?"":"مفيش طلبات مستنية تأكيد.";
+    d.orders.forEach(o=>{
+      const card=document.createElement("article");
+      const add=(tag,text)=>{const e=document.createElement(tag); e.textContent=text; card.appendChild(e); return e};
+      add("h3","هل البيعة دي حصلت؟");
+      add("p",o.name+" – "+o.phone);
+      add("p",o.details);
+      add("small",o.addr+" · "+new Date(o.date).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"}));
+      const label=add("label","السعر بالجنيه"), price=document.createElement("input");
+      price.type="number"; price.min="0"; price.value=o.total; label.appendChild(price);
+      const bar=add("div","");
+      [["آه، حصلت",true],["لأ",false]].forEach(([t,yes])=>{
+        const b=document.createElement("button"); b.type="button"; b.textContent=t; b.className=yes?"yes":"no";
+        b.onclick=()=>{
+          if(yes && !(price.value!=="" && +price.value>=0)) return msg("اكتب السعر");
+          orderCall({action:"orderSet",id:o.id,ok:yes,total:+price.value},yes?"اتضافت للإيرادات":"اتسجلت إنها محصلتش");
+        };
+        bar.appendChild(b);
+      });
+      box.appendChild(card);
+    });
+  }
+  let sending=false;
+  async function orderCall(body,done){
+    if(sending) return; sending=true; msg("لحظة...");
+    try{ setOrders(await call(body)); msg(done) }catch(e){msg("مانفعش: "+e.message)}
+    sending=false;
+  }
   const enter=async(show)=>{
     if(!API) return msg("لسه ما حطيتش رابط Apps Script في الفايل");
       msg("لحظة...");
     try{
       const d=await call({action:"seed",items:DEFAULTS});
-      $("newName").value=d.name; $("whoName").textContent=d.name; setAds(d.ads); setImgs(d.imgs); showOnline();
+      $("newName").value=d.name; $("whoName").textContent=d.name; setAds(d.ads); setImgs(d.imgs); setOrders(d); showOnline();
       msg(""); $("admPass").value=""; $("login").close(); save(); if(show) openDash(); $("newUser").value=user; draw(); msg("");
     }catch(e){ if(e.message.includes("غلط")) sessionStorage.removeItem("adm"); pass="";msg("مانفعش: "+e.message)}
   };
