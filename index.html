@@ -505,7 +505,7 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
   <p id="logMsg" role="status"></p>
 </dialog>
 <dialog id="adm" dir="rtl" aria-labelledby="admTitle">
-  <header><h2 id="admTitle">لوحة الأدمن</h2><div><button type="button" id="admOut">خروج</button> <button type="button" id="admClose">رجوع للموقع</button></div></header>
+  <header><h2 id="admTitle">لوحة الأدمن</h2><div><button type="button" id="admOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg>تسجيل خروج</button></div></header>
   <main>
     <div id="admHome">
 <div class="rev"><span>الإيرادات</span><b id="revN">…</b></div>
@@ -552,6 +552,7 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
     </section>
   </main>
   <p id="admMsg" role="status"></p>
+  <button type="button" id="admClose" aria-label="رجوع للموقع" title="رجوع للموقع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg></button>
 </dialog>
 <style>
 nav .wrap{max-width:none;padding-inline:8px 16px;justify-content:flex-start;gap:10px}
@@ -596,7 +597,7 @@ dialog button{cursor:pointer;font:inherit}
 #adm h3{margin:20px 0 6px}
 #adm details{background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:8px}
 #adm summary{cursor:pointer;font-weight:700}
-#admMsg{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:400px;text-align:center;background:var(--gold);border-radius:30px;padding:8px;font-weight:700}
+#admMsg{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:400px;text-align:center;background:var(--gold);border-radius:30px;padding:8px;font-weight:700}
 #admMsg:empty{display:none}
 #drawer [hidden]{display:none!important}
 #drawer{position:fixed;inset:55px 0 0 auto;height:auto;max-height:none;margin:0;z-index:70;overflow-y:auto}
@@ -638,12 +639,32 @@ dialog button{cursor:pointer;font:inherit}
 #login .main{margin-top:20px;border:0;border-radius:14px;color:var(--ink);background:linear-gradient(100deg,#f3dca6,var(--gold) 55%,#b8883f);box-shadow:0 10px 26px rgba(215,179,102,.3);transition:transform .15s}
 #login .main:active{transform:scale(.97)}
 #logMsg{min-height:1.8em;margin-top:8px;font-size:13px;color:var(--crema)}
-.beans{display:flex;gap:8px;direction:ltr;padding:12px 0}
-.beans i{position:relative;width:16px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b5794a,#6b3d1f 60%,#3e2110);box-shadow:0 2px 6px #0006;animation:bean .9s ease-in-out infinite alternate}
-.beans i::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:18px;border-left:2px solid #e5c08a;border-radius:50%}
-.beans i:nth-child(2){animation-delay:.15s}.beans i:nth-child(3){animation-delay:.3s}.beans i:nth-child(4){animation-delay:.45s}
-@keyframes bean{from{transform:translateY(9px) rotate(-18deg)}to{transform:translateY(-9px) rotate(18deg)}}
+.beans{display:flex;gap:10px;direction:ltr;padding:24px 0;perspective:340px}
+.beans i{display:block;width:26px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Cmask id='m'%3E%3Crect width='100' height='130' fill='%23fff'/%3E%3Cpath d='M56 2C40 38 68 82 44 128' stroke='%23000' stroke-width='9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cellipse cx='50' cy='65' rx='41' ry='61' fill='%23fff' mask='url(%23m)' transform='rotate(-6 50 65)'/%3E%3C/svg%3E") center/contain no-repeat;transform-style:preserve-3d;will-change:transform;animation:beanflip 1.7s cubic-bezier(.45,0,.2,1) infinite}
+.beans i:nth-child(2){animation-delay:.13s}.beans i:nth-child(3){animation-delay:.26s}.beans i:nth-child(4){animation-delay:.39s}
+@keyframes beanflip{0%{transform:translateY(0) rotateY(0) scale(1);filter:drop-shadow(0 0 2px #fff4)}30%{transform:translateY(-18px) rotateY(180deg) scale(1.14);filter:drop-shadow(0 0 11px #ffffffb0)}60%,100%{transform:translateY(0) rotateY(360deg) scale(1);filter:drop-shadow(0 0 2px #fff4)}}
 @media(prefers-reduced-motion:reduce){.beans i{animation:none}}
+/* زر تسجيل الخروج الأحمر */
+#adm header #admOut{display:inline-flex;align-items:center;gap:7px;background:#c7372b;border-color:#c7372b;color:#fff;font-weight:700;padding:6px 16px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .2s}
+#adm header #admOut:hover{background:#d84336}
+#adm header #admOut:active{transform:scale(.93)}
+#adm header #admOut svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:scaleX(-1);transition:transform .3s}
+#adm header #admOut:hover svg{transform:scaleX(-1) translateX(-3px)}
+/* زرار الهوم العايم */
+#adm #admClose{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));inset-inline-end:20px;z-index:5;width:60px;height:60px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:linear-gradient(140deg,#f3dca6,var(--gold) 55%,#b8883f);box-shadow:0 10px 26px #0006,0 0 0 0 rgba(215,179,102,.55);cursor:pointer;
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s;
+  animation:fabIn .8s cubic-bezier(.34,1.56,.64,1) .3s backwards,fabFloat 3.4s ease-in-out 1.2s infinite,fabRing 2.8s ease-out 1.2s infinite}
+#adm #admClose svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;animation:fabIcon 3.4s ease-in-out 1.6s infinite}
+#adm #admClose:hover{transform:scale(1.1) rotate(-6deg)}
+#adm #admClose:active{transform:scale(.86)}
+#adm #admClose.away{transform:translateY(110px) scale(.5);opacity:0;pointer-events:none}
+#adm #admClose.go{animation:fabGo .34s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes fabIn{from{transform:translateY(100px) scale(.3) rotate(-140deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes fabFloat{50%{translate:0 -6px}}
+@keyframes fabRing{0%{box-shadow:0 10px 26px #0006,0 0 0 0 rgba(215,179,102,.55)}70%,100%{box-shadow:0 10px 26px #0006,0 0 0 22px rgba(215,179,102,0)}}
+@keyframes fabIcon{0%,78%,100%{transform:none}84%{transform:rotate(-14deg) scale(1.12)}90%{transform:rotate(11deg) scale(1.12)}95%{transform:rotate(-5deg)}}
+@keyframes fabGo{to{transform:translateY(-18px) scale(1.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){#adm #admClose,#adm #admClose svg{animation:none}}
 #splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;background:var(--espresso);transition:opacity .4s,visibility .4s}
 #splash.done{opacity:0;visibility:hidden}
 #logMsg.load,#admMsg.load{position:fixed;inset:0;z-index:9;margin:0;max-width:none;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(8,35,31,.88);color:#f3ebd9;font-weight:700}
@@ -790,7 +811,9 @@ dialog button{cursor:pointer;font:inherit}
       user=u; if(p) pass=p; save(); $("whoName").textContent=$("newName").value; $("newPass").value=""; msg("بياناتك اتحفظت");
     }catch(e){msg("مانفعش: "+e.message)}
   };
-  $("admClose").onclick=()=>{ sessionStorage.removeItem("admView"); if(pass) location.reload(); else dlg.close() };
+  const fab=$("admClose"); let lastY=0;
+  fab.onclick=()=>{ fab.classList.add("go"); setTimeout(()=>{ fab.classList.remove("go"); sessionStorage.removeItem("admView"); if(pass) location.reload(); else dlg.close() },320) };
+  dlg.addEventListener("scroll",()=>{ const y=dlg.scrollTop; fab.classList.toggle("away",y>lastY+4&&y>120); if(y<lastY-4||y<120) fab.classList.remove("away"); lastY=y },{passive:true});
   function showAds(list){
     const box=$("ticker"), tr=$("tickTrack"); tr.textContent=""; box.hidden=!list.length;
     if(!list.length) return;
