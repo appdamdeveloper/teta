@@ -187,6 +187,7 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
 <meta name="apple-mobile-web-app-title" content="تيتا كوفي ستور">
 </head>
 <body>
+<div id="splash" role="status" aria-label="جاري التحميل"><span class="beans" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
 
 <nav>
   <div class="wrap">
@@ -241,6 +242,8 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
         <button type="button" class="clear" id="clear" hidden>مسح كل الاختيارات</button>
         <label for="name">الاسم</label>
         <input id="name" autocomplete="name" placeholder="اسمك بالكامل">
+        <label for="phone">رقم الموبايل</label>
+        <input id="phone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel-national" placeholder="01xxxxxxxxx">
         <label for="addr">العنوان</label>
         <textarea id="addr" rows="2" autocomplete="street-address" placeholder="العنوان بالتفصيل"></textarea>
         <p class="err" id="err" role="alert"></p>
@@ -412,6 +415,16 @@ document.getElementById("clear").onclick=()=>{Object.keys(cart).forEach(k=>delet
 document.getElementById("barGo").onclick=()=>{document.getElementById("cart").open=true};
 render();
 
+/* حفظ بيانات العميل على جهازه */
+const phoneEl=document.getElementById("phone");
+const toDigits=v=>v.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g,"").slice(0,11);
+phoneEl.removeAttribute("maxlength");
+let me={}; try{me=JSON.parse(localStorage.getItem("customer")||"{}")||{}}catch(e){}
+["name","phone","addr"].forEach(k=>{
+  const el=document.getElementById(k); el.value=me[k]||"";
+  el.addEventListener("input",()=>{ if(k==="phone") el.value=toDigits(el.value); me[k]=el.value; try{localStorage.setItem("customer",JSON.stringify(me))}catch(e){} });
+});
+
 /* إرسال الطلب لواتساب */
 document.getElementById("send").onclick=()=>{
   const name=document.getElementById("name").value.trim();
@@ -419,11 +432,13 @@ document.getElementById("send").onclick=()=>{
   const err=document.getElementById("err");
   const rows=all.filter(i=>cart[i.id]);
   if(!rows.length){err.textContent="اختار صنف واحد على الأقل قبل ما تطلب.";return}
+  const phone=phoneEl.value;
+  if(!/^01\d{9}$/.test(phone)){err.textContent="اكتب رقم موبايل صحيح من ١١ رقم.";return}
   if(!name||!addr){err.textContent="اكتب اسمك وعنوانك عشان نوصلك الطلب.";return}
   err.textContent="";
   const total=rows.reduce((s,i)=>s+(cost(i)||0),0), unpriced=rows.some(i=>!i.price);
   const msg = "السلام عليكم، عايز أطلب من Teta coffee:\n\n"
-    + "الاسم: "+name+"\nالعنوان: "+addr+"\n\nالطلب:\n"
+    + "الاسم: "+name+"\nالموبايل: "+phone+"\nالعنوان: "+addr+"\n\nالطلب:\n"
     + rows.map(i=>"- "+i.name+(i.origins?" ("+origin[i.id]+")":"")+(i.hasRoast?" (تحميص "+roast[i.id]+")":"")+": "+fmt(cart[i.id])+(i.price?" = "+egp(cost(i)):"")).join("\n")
     + "\n\nالإجمالي: "+egp(total)+(unpriced?" (بدون الأصناف اللي سعرها غير محدد)":"")
     + "\n\nشكراً";
@@ -490,15 +505,14 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"))}catch(e){}
 <dialog id="adm" dir="rtl" aria-labelledby="admTitle">
   <header><h2 id="admTitle">لوحة الأدمن</h2><div><button type="button" id="admOut">خروج</button> <button type="button" id="admClose">رجوع للموقع</button></div></header>
   <main>
-    <div id="admOnline"><span>الزوار دلوقتي</span><b id="onlineN">…</b></div>
-    <div class="tabsA">
-      <button type="button" data-tab="admList" aria-pressed="true">الأصناف</button>
-      <button type="button" data-tab="admAcc" aria-pressed="false">بياناتي</button>
-      <button type="button" data-tab="admNew" aria-pressed="false">أدمن جديد</button>
-      <button type="button" data-tab="admAds" aria-pressed="false">الإعلانات</button>
-      <button type="button" data-tab="admImgs" aria-pressed="false">الصور</button>
-    </div>
-    <div id="admList"></div>
+    <div id="admHome">
+<div class="who"><b id="whoName">الأدمن</b><span>مدير</span></div>
+<div id="admOnline"><span>الزوار دلوقتي</span><b id="onlineN">…</b></div>
+<nav class="rows"><button type="button" data-tab="admList"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a5 5 0 01-5 5h-1a5 5 0 01-5-5zM16 9h2a3 3 0 010 6h-2M8 2v3M12 2v3"/></svg></span><b>الأصناف</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admImgs"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M9 9h.01"/></svg></span><b>صور الرئيسية</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admAds"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5zM19 9a4 4 0 010 6"/></svg></span><b>الإعلانات</b><span class="ch" aria-hidden="true">‹</span></button></nav>
+<nav class="rows"><button type="button" data-tab="admAcc"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span><b>بياناتي</b><span class="ch" aria-hidden="true">‹</span></button><button type="button" data-tab="admNew"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 9v6M9 12h6"/></svg></span><b>إضافة أدمن</b><span class="ch" aria-hidden="true">‹</span></button></nav>
+</div>
+<button type="button" id="admBack" hidden>‹ رجوع</button>
+    <div id="admList" hidden></div>
     <section id="admImgs" hidden>
       <div class="box">
         <h3>صور الرئيسية</h3>
@@ -608,11 +622,63 @@ dialog button{cursor:pointer;font:inherit}
 #imgGrid button:disabled{opacity:.35}
 #imgSeed[hidden]{display:none}
 #admImgs .main{background:var(--gold);color:var(--ink)}
+/* بوب اب الدخول */
+#login{width:min(340px,90vw);padding:30px 22px 14px;border-radius:28px;color:var(--foam);border:1px solid transparent;background:linear-gradient(160deg,#1f6355,#0f3a33 55%,#08231f) padding-box,linear-gradient(150deg,var(--gold),rgba(215,179,102,.1) 45%,var(--gold)) border-box;box-shadow:0 30px 80px #000a}
+#login img{height:72px;background:none;padding:0;filter:drop-shadow(0 6px 16px rgba(215,179,102,.35))}
+#login h2{font-size:28px;margin:6px 0 4px;color:var(--crema)}
+#login .x{width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--crema)}
+#login label{color:var(--crema);font-size:13px;margin-top:12px}
+#login input{background:rgba(255,255,255,.07);color:var(--foam);border:1px solid rgba(215,179,102,.3);border-radius:14px;padding:10px 14px;direction:ltr;text-align:right;transition:border-color .2s,box-shadow .2s}
+#login input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(215,179,102,.25)}
+#login input:-webkit-autofill{-webkit-text-fill-color:var(--foam);transition:background-color 9999s}
+#login .main{margin-top:20px;border:0;border-radius:14px;color:var(--ink);background:linear-gradient(100deg,#f3dca6,var(--gold) 55%,#b8883f);box-shadow:0 10px 26px rgba(215,179,102,.3);transition:transform .15s}
+#login .main:active{transform:scale(.97)}
+#logMsg{min-height:1.8em;margin-top:8px;font-size:13px;color:var(--crema)}
+.beans{display:flex;gap:8px;direction:ltr;padding:12px 0}
+.beans i{position:relative;width:16px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b5794a,#6b3d1f 60%,#3e2110);box-shadow:0 2px 6px #0006;animation:bean .9s ease-in-out infinite alternate}
+.beans i::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:18px;border-left:2px solid #e5c08a;border-radius:50%}
+.beans i:nth-child(2){animation-delay:.15s}.beans i:nth-child(3){animation-delay:.3s}.beans i:nth-child(4){animation-delay:.45s}
+@keyframes bean{from{transform:translateY(9px) rotate(-18deg)}to{transform:translateY(-9px) rotate(18deg)}}
+@media(prefers-reduced-motion:reduce){.beans i{animation:none}}
+#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;background:var(--espresso);transition:opacity .4s,visibility .4s}
+#splash.done{opacity:0;visibility:hidden}
+#logMsg.load,#admMsg.load{position:fixed;inset:0;z-index:9;margin:0;max-width:none;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(8,35,31,.88);color:#f3ebd9;font-weight:700}
+.pw{display:block;position:relative}
+.pw input{padding-left:46px!important}
+.pw .eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;background:none;border:0;padding:0;color:var(--gold)}
+.pw .eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pw .eye[aria-pressed=true] .slash{display:none}
+#adm[open]{background:linear-gradient(170deg,#08231f,#0f3a33 55%,#1f5a4d);color:var(--foam)}
+#adm #admHome[hidden],#adm #admBack[hidden]{display:none}
+#adm .who,#adm .rows{border:1px solid rgba(215,179,102,.3);border-radius:22px;background:rgba(255,255,255,.05);margin-bottom:12px;overflow:hidden}
+#adm .who{padding:12px 18px}
+.who b{display:block;font-size:18px}
+.who span{font-size:13px;opacity:.6}
+#adm #admOnline{margin-bottom:12px;border:1px solid rgba(215,179,102,.3)}
+#adm .rows{display:block;position:static;backdrop-filter:none}
+#adm .rows button{display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px;background:none;border:0;border-radius:0;color:var(--crema);text-align:start}
+#adm .rows button+button{border-top:1px solid rgba(215,179,102,.25)}
+#adm .rows button:active{background:rgba(215,179,102,.14)}
+.rows .ic{width:42px;height:42px;flex:none;display:grid;place-items:center;border:1.5px solid var(--gold);border-radius:50%}
+.rows svg{width:21px;height:21px;fill:none;stroke:var(--gold);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rows b{flex:1;font-size:15px}
+.rows .ch{font-size:24px;opacity:.6;transform:scaleX(-1)}
+#adm #admBack{background:none;border:0;color:var(--gold);font-weight:700;padding:0 0 10px}
+#admList h3{color:var(--gold)}
+#adm #admList details,#adm #admAcc,#adm #admNew{color:#0f3a33}
+#adm #admAcc,#adm #admNew{background:#f7f2e7;border-radius:22px;padding:8px 16px 16px}
+#adm details{background:#f7f2e7}
 @starting-style{dialog[open]{opacity:0}#drawer[open]{transform:translateX(100%)}#login[open]{transform:translateY(24px) scale(.95)}#adm[open]{transform:translateY(30px)}}
 </style>
 <script>
 (function(){
-  const $=id=>document.getElementById(id), dlg=$("adm"), msg=t=>$($("login").open?"logMsg":"admMsg").textContent=t;
+  const $=id=>document.getElementById(id), dlg=$("adm"), msg=t=>{
+    const el=$($("login").open?"logMsg":"admMsg"), load=/^(لحظة|بيرفع)/.test(t);
+    el.classList.toggle("load",load);
+    if(!load){ el.textContent=t; return }
+    el.innerHTML='<span class="beans" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span></span>';
+    el.lastChild.textContent=t.startsWith("لحظة")?"جاري التحميل":t.replace("...","");
+  };
   let user="", pass="", items=[];
   const digits=v=>v.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g,"").slice(0,11);
   ["admUser","newUser","addUser"].forEach(id=>$(id).oninput=e=>e.target.value=digits(e.target.value));
@@ -696,7 +762,9 @@ dialog button{cursor:pointer;font:inherit}
   $("admPass").onkeydown=e=>{ if(e.key==="Enter") $("admGo").click() };
   $("login").querySelector("img").src=LOGO;
   const tabs=dlg.querySelectorAll("[data-tab]");
-  tabs.forEach(t=>t.onclick=()=>{msg(""); tabs.forEach(x=>{x.setAttribute("aria-pressed",x===t);$(x.dataset.tab).hidden=x!==t})});
+  const view=id=>{ msg(""); $("admHome").hidden=!!id; $("admBack").hidden=!id; tabs.forEach(x=>$(x.dataset.tab).hidden=x.dataset.tab!==id); dlg.scrollTop=0 };
+  tabs.forEach(t=>t.onclick=()=>view(t.dataset.tab));
+  $("admBack").onclick=()=>view("");
   $("accSave").onclick=async()=>{
     const u=$("newUser").value, p=$("newPass").value;
     if(!u || !$("newName").value.trim()) return msg("اكتب الاسم ورقم الموبايل");
@@ -704,7 +772,7 @@ dialog button{cursor:pointer;font:inherit}
     msg("لحظة...");
     try{
       await call({action:"account",newName:$("newName").value,newUser:u,newPass:p});
-      user=u; if(p) pass=p; save(); $("newPass").value=""; msg("بياناتك اتحفظت");
+      user=u; if(p) pass=p; save(); $("whoName").textContent=$("newName").value; $("newPass").value=""; msg("بياناتك اتحفظت");
     }catch(e){msg("مانفعش: "+e.message)}
   };
   $("admClose").onclick=()=>{ sessionStorage.removeItem("admView"); if(pass) location.reload(); else dlg.close() };
@@ -790,7 +858,7 @@ dialog button{cursor:pointer;font:inherit}
       msg("لحظة...");
     try{
       const d=await call({action:"seed",items:DEFAULTS});
-      $("newName").value=d.name; setAds(d.ads); setImgs(d.imgs); showOnline();
+      $("newName").value=d.name; $("whoName").textContent=d.name; setAds(d.ads); setImgs(d.imgs); showOnline();
       msg(""); $("admPass").value=""; $("login").close(); save(); if(show) openDash(); $("newUser").value=user; draw(); msg("");
     }catch(e){ if(e.message.includes("غلط")) sessionStorage.removeItem("adm"); pass="";msg("مانفعش: "+e.message)}
   };
@@ -824,6 +892,18 @@ dialog button{cursor:pointer;font:inherit}
       : "من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».";
   };
 })();
+</script>
+<script>
+document.querySelectorAll('input[type=password]').forEach(i=>{
+  const w=document.createElement("span"), b=document.createElement("button");
+  w.className="pw"; b.type="button"; b.className="eye";
+  b.setAttribute("aria-label","إظهار الباسورد"); b.setAttribute("aria-pressed","false");
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>';
+  i.replaceWith(w); w.append(i,b);
+  b.onclick=()=>{ const show=i.type==="password"; i.type=show?"text":"password"; b.setAttribute("aria-pressed",show); b.setAttribute("aria-label",show?"إخفاء الباسورد":"إظهار الباسورد") };
+});
+const hideSplash=()=>document.getElementById("splash").classList.add("done");
+addEventListener("load",hideSplash); setTimeout(hideSplash,4000);
 </script>
 </body>
 </html>
