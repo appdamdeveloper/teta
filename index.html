@@ -736,9 +736,11 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"),JSON.parse(localStor
 <dialog id="custLog" dir="rtl" aria-labelledby="clTitle">
   <button type="button" class="x" id="clClose" aria-label="إغلاق">✕</button>
   <h2 id="clTitle" tabindex="-1" autofocus>تسجيل الدخول</h2>
-  <p class="sub">ادخل برقم موبايلك والباسورد بتاعك.</p>
+  <div class="clTabs" role="tablist"><button type="button" role="tab" id="clTabIn" aria-selected="true" class="on">دخول</button><button type="button" role="tab" id="clTabUp" aria-selected="false">حساب جديد</button></div>
+  <p class="sub" id="clSub">ادخل برقم موبايلك والباسورد بتاعك.</p>
+  <label id="clNameL" hidden>الاسم<input type="text" id="clName" maxlength="40" autocomplete="name"></label>
   <label>رقم الموبايل<input type="tel" id="clPhone" maxlength="11" inputmode="numeric" autocomplete="username"></label>
-  <label>الباسورد<input type="password" id="clPass" autocomplete="current-password"></label>
+  <label>الباسورد<input type="password" id="clPass" autocomplete="current-password"><small id="clHint" hidden>٦ حروف على الأقل</small></label>
   <p id="custMsg" role="status"></p>
   <button type="button" class="main" id="clGo">دخول</button>
   <button type="button" class="skip" id="clForgot" hidden>نسيت كلمة المرور؟</button>
@@ -967,6 +969,11 @@ dialog button{cursor:pointer;font:inherit}
 #ckAcct .sub,#custLog .sub{margin:2px 0 0;font-size:14px;line-height:1.7;color:var(--foam);opacity:.9}
 #ckAcct input[readonly],#custLog input[readonly]{opacity:.75}
 #custLog [hidden]{display:none}
+#custLog .clTabs{display:flex;gap:4px;margin:12px 0 4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}
+#custLog .clTabs button{flex:1;padding:9px 6px;border:0;border-radius:10px;background:none;color:var(--crema);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s,color .2s}
+#custLog .clTabs button.on{background:var(--gold);color:var(--ink)}
+#custLog #clName{direction:rtl;text-align:start}
+#custLog #clHint{display:block;margin-top:2px;font-size:12px;font-weight:400;opacity:.75}
 #custLog #clRst{margin-top:8px;padding-top:10px;border-top:1px solid rgba(215,179,102,.25)}
 #custLog #clRst .main{margin-bottom:14px}
 #ckAcct .skip,#custLog .skip{display:block;margin:6px auto 12px;background:none;border:0;color:var(--crema);font-size:13px;text-decoration:underline;padding:6px 10px}
@@ -1197,7 +1204,7 @@ window.acctUi=()=>{
   $("drName").textContent=on?(acct.name||"حسابي"):"أهلاً بيك";
   $("drPill").hidden=!on; $("drPhone").textContent=on?acct.phone:"سجّل دخولك عشان تتابع طلباتك ونقاطك";
   $("drPhone").style.direction=on?"ltr":"rtl";
-  $("drAcT").textContent=on?"حسابي":"تسجيل الدخول";
+  $("drAcT").textContent=on?"حسابي":"تسجيل الدخول / حساب جديد";
   $("drAvBtn").querySelector(".cam").toggleAttribute("hidden",!on);
   $("drAvBtn").setAttribute("aria-label",on?"تغيير الصورة":"تسجيل الدخول");
   if(on) avPaint(av); else { av.style.backgroundImage=""; av.innerHTML=PERSON }
@@ -1218,19 +1225,44 @@ acctUi(); fill(false);
 $("drAcct").onclick=()=>{
   drawer.close();
   if(acct&&acct.token){ if(window.openCustPage) openCustPage(); return }
-  $("clPass").value=""; $("custMsg").textContent=""; rstReset();
+  $("clPass").value=""; $("clName").value=""; $("custMsg").textContent=""; clMode(false);
   $("clPhone").value=toDigits(phoneEl.value||""); dlg.showModal();
 };
 $("drAvBtn").onclick=()=>{ if(acct&&acct.token) $("drFile").click(); else $("drAcct").click() };
+let clUp=false;
+function clMode(up){
+  clUp=up; $("custMsg").textContent="";
+  $("clTabIn").classList.toggle("on",!up); $("clTabUp").classList.toggle("on",up);
+  $("clTabIn").setAttribute("aria-selected",!up); $("clTabUp").setAttribute("aria-selected",up);
+  $("clTitle").textContent=up?"إنشاء حساب جديد":"تسجيل الدخول";
+  $("clSub").textContent=up?"سجّل بياناتك مرة واحدة وتابع طلباتك ونقاطك.":"ادخل برقم موبايلك والباسورد بتاعك.";
+  $("clNameL").hidden=!up; $("clHint").hidden=!up;
+  $("clPass").autocomplete=up?"new-password":"current-password";
+  $("clGo").textContent=up?"إنشاء الحساب":"دخول";
+  if(up){ $("clForgot").hidden=true; $("clHave").hidden=true; $("clRst").hidden=true } else rstReset();
+}
+$("clTabIn").onclick=()=>clMode(false);
+$("clTabUp").onclick=()=>{ clMode(true); $("clName").focus() };
 $("clClose").onclick=()=>dlg.close();
-["clPhone","clPass"].forEach(id=>$(id).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("clGo").click() } }));
+["clName","clPhone","clPass"].forEach(id=>$(id).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("clGo").click() } }));
 $("clPhone").addEventListener("input",e=>{ e.target.value=toDigits(e.target.value) });
 $("clGo").onclick=()=>{
-  const phone=toDigits($("clPhone").value), pass=$("clPass").value, msg=$("custMsg"), btn=$("clGo");
+  const phone=toDigits($("clPhone").value), pass=$("clPass").value, msg=$("custMsg"), btn=$("clGo"), name=$("clName").value.trim();
+  if(clUp&&name.length<2){ msg.textContent="اكتب اسمك."; return }
   if(!/^01\d{9}$/.test(phone)){ msg.textContent="اكتب رقم موبايل صحيح من ١١ رقم."; return }
   if(!pass){ msg.textContent="اكتب الباسورد."; return }
+  if(clUp&&pass.length<6){ msg.textContent="الباسورد لازم ٦ حروف على الأقل."; return }
   if(!API){ msg.textContent="الخدمة مش متاحة دلوقتي."; return }
   btn.disabled=true; msg.textContent="لحظة...";
+  if(clUp){
+    post({action:"custRegister",phone,name,pass,ref:getRef()}).then(r=>{
+      btn.disabled=false;
+      if(!r||!r.ok){ msg.textContent=(r&&r.error)||"حصلت مشكلة، جرّب تاني."; return }
+      try{localStorage.removeItem("ref")}catch(e){}
+      keepAcct({phone:r.phone,name:r.name,token:r.token}); fill(true); dlg.close();
+    }).catch(()=>{ btn.disabled=false; msg.textContent="مفيش اتصال بالسيرفر، جرّب تاني." });
+    return;
+  }
   post({action:"custLogin",phone,pass}).then(r=>{
     btn.disabled=false;
     if(!r||!r.ok){ msg.textContent=(r&&r.error)||"حصلت مشكلة، جرّب تاني."; $("clForgot").hidden=false; return }
