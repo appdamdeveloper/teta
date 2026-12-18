@@ -622,6 +622,8 @@ document.getElementById("send").onclick=async()=>{
   const o=buildOrder(); if(!o) return;
   /* عميل مسجّل برقمه: الطلب يتبعت علطول */
   if(acct&&acct.token&&acct.phone===o.phone){ window.open(waUrl(o),"_blank","noopener"); pushOrder(o); return }
+  /* الأدمن داخل: مفيش حساب عميل، الطلب يتبعت علطول من غير بوب أب الحساب */
+  try{ if(sessionStorage.getItem("adm")){ window.open(waUrl(o),"_blank","noopener"); pushOrder(o); return } }catch(e){}
   if(!API){ window.open(waUrl(o),"_blank","noopener"); return }
   const btn=document.getElementById("send"); btn.disabled=true; busy.show("لحظة...");
   let exists=false;
@@ -731,6 +733,16 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"),JSON.parse(localStor
     <h3>طلباتك السابقة</h3>
     <p id="cpMsg" role="status"></p>
     <div id="cpList"></div>
+    <section id="cpDel">
+      <button type="button" id="cpDelBtn">مسح حسابي</button>
+      <div id="cpDelBox" hidden>
+        <p>هنمسح حسابك ونقاطك ومش هينفع ترجّعهم. اكتب الباسورد عشان تأكّد.</p>
+        <input type="password" id="cpDelPass" autocomplete="current-password" placeholder="الباسورد">
+        <p id="cpDelMsg" role="status"></p>
+        <button type="button" id="cpDelGo">أكّد مسح حسابي</button>
+        <button type="button" id="cpDelNo">إلغاء</button>
+      </div>
+    </section>
   </main>
 </dialog>
 <dialog id="custLog" dir="rtl" aria-labelledby="clTitle">
@@ -798,6 +810,9 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"),JSON.parse(localStor
   <button type="button" class="main" id="cePtsGo">إضافة النقاط</button>
   <h4>إعادة تعيين الباسورد</h4>
   <div id="ceCode"><button type="button" id="ceGen">كود إعادة تعيين</button></div>
+  <h4>مسح الحساب</h4>
+  <p class="hint">بيمسح حساب العميل وبياناته. الطلبات القديمة بتفضل في السجل.</p>
+  <button type="button" class="danger" id="ceDel">مسح العميل</button>
 </dialog>
 <dialog id="adm" dir="rtl" aria-labelledby="admTitle">
   <header><div class="hl"><button type="button" id="admMenu" aria-expanded="false" aria-label="القائمة"><i></i><i></i><i></i></button><h2 id="admTitle">لوحة الأدمن</h2></div><button type="button" id="admTop" aria-label="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></header>
@@ -1082,6 +1097,14 @@ button{-webkit-appearance:none;appearance:none}
 #custPg .cpMain{max-width:640px;margin:auto;padding:16px 16px 60px}
 #custPg h3{color:var(--gold);margin:6px 0 12px}
 #cpMsg{min-height:1.5em;font-size:14px;opacity:.85}
+#custPg #cpDel{margin-top:36px;padding-top:16px;border-top:1px solid rgba(215,179,102,.2);text-align:center}
+#custPg #cpDel button{font:inherit;font-size:14px;font-weight:700;padding:10px 18px;border-radius:12px;border:1px solid #ff6b5e;background:none;color:#ff6b5e;cursor:pointer}
+#custPg #cpDel #cpDelGo{background:#ff6b5e;color:#2a0d09}
+#custPg #cpDel #cpDelNo{border-color:rgba(215,179,102,.5);color:var(--crema);margin-inline-start:8px}
+#custPg #cpDel p{font-size:14px;line-height:1.7;margin:8px 0;color:var(--foam)}
+#custPg #cpDel input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px 14px;border-radius:14px;border:1px solid rgba(215,179,102,.3);background:rgba(255,255,255,.07);color:var(--foam);font:inherit;direction:ltr;text-align:right}
+#custPg #cpDel [hidden]{display:none}
+#custPg #cpDel #cpDelMsg{min-height:1.4em;margin:0 0 8px;font-size:13px;color:#ff9b91}
 .cpO{background:rgba(255,255,255,.06);border:1px solid rgba(215,179,102,.22);border-radius:16px;padding:14px;margin-bottom:12px}
 .cpO .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;opacity:.9}
 .cpO .st{padding:2px 10px;border-radius:30px;font-weight:700;font-size:12px;background:rgba(215,179,102,.18);color:var(--gold)}
@@ -1168,6 +1191,8 @@ button{-webkit-appearance:none;appearance:none}
 #custEd button:not(.x){width:100%;margin-top:12px;padding:12px;border-radius:12px;font-weight:700;border:1px solid #175045;background:none;color:#175045;font:inherit;font-weight:700}
 #custEd button.main{background:#175045;color:#fff}
 #custEd button:disabled{opacity:.6}
+#custEd button.danger{border-color:#a12a1d;color:#a12a1d}
+#custEd button.danger.sure{background:#a12a1d;color:#fff}
 #custEd #ceCode{display:flex;gap:8px;flex-wrap:wrap}
 #custEd #ceCode .code{flex-basis:100%;text-align:center;font-size:30px;font-weight:800;letter-spacing:6px;direction:ltr;background:#fff;border-radius:12px;padding:8px;margin:12px 0 0}
 #custEd #ceCode button{flex:1;min-width:110px;width:auto}
@@ -1199,7 +1224,11 @@ window.avPaint=el=>{
   if(AV_RE.test(u)){ el.style.backgroundImage='url("'+u+'")'; el.textContent="" }
   else { el.style.backgroundImage=""; el.textContent=((acct&&acct.name)||"؟").trim().charAt(0)||"؟" }
 };
+const admOn=()=>{ try{ return !!sessionStorage.getItem("adm") }catch(e){ return false } };
 window.acctUi=()=>{
+  const adm=admOn();
+  $("drProf").hidden=adm; $("drAcct").hidden=adm;
+  if(adm){ $("drCOut").hidden=true; return }
   const on=!!(acct&&acct.token), av=$("drAv");
   $("drName").textContent=on?(acct.name||"حسابي"):"أهلاً بيك";
   $("drPill").hidden=!on; $("drPhone").textContent=on?acct.phone:"سجّل دخولك عشان تتابع طلباتك ونقاطك";
@@ -1316,8 +1345,25 @@ function cpDraw(list){
     cpList.append(c);
   });
 }
+const cpDelReset=()=>{ $("cpDelBox").hidden=true; $("cpDelBtn").hidden=false; $("cpDelPass").value=""; $("cpDelMsg").textContent="" };
+$("cpDelBtn").onclick=()=>{ $("cpDelBtn").hidden=true; $("cpDelBox").hidden=false; $("cpDelPass").focus() };
+$("cpDelNo").onclick=cpDelReset;
+$("cpDelPass").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("cpDelGo").click() } });
+$("cpDelGo").onclick=()=>{
+  const pass=$("cpDelPass").value, m=$("cpDelMsg"), b=$("cpDelGo");
+  if(!(acct&&acct.token)) return;
+  if(!pass){ m.textContent="اكتب الباسورد."; return }
+  b.disabled=true; m.textContent="لحظة...";
+  post({action:"custDelMe",phone:acct.phone,pass}).then(r=>{
+    b.disabled=false;
+    if(!r||!r.ok){ m.textContent=(r&&r.error)||"حصلت مشكلة، جرّب تاني."; return }
+    try{ localStorage.removeItem(AVK(acct.phone)); localStorage.removeItem("customer") }catch(e){}
+    cpDelReset(); pg.close(); keepAcct(null);
+  }).catch(()=>{ b.disabled=false; m.textContent="مفيش اتصال بالسيرفر، جرّب تاني." });
+};
 window.openCustPage=()=>{
   if(!(acct&&acct.token)) return;
+  cpDelReset();
   $("cpName").textContent=acct.name||"حسابي"; $("cpPhone").textContent=acct.phone;
   cpList.textContent=""; cpMsg.innerHTML='<span class="beans" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'; cpMsg.setAttribute("aria-busy","true"); $("cpNote").textContent=""; avPaint($("cpAvImg")); $("cpPts").hidden=true; pg.showModal(); clearInterval(cpPoll); cpPoll=setInterval(cpTick,10000);
   const who=acct.phone;
@@ -1488,6 +1534,7 @@ $("cpShare").onclick=async()=>{
   const sync=()=>{ [menu,amenu].forEach(b=>b.setAttribute("aria-expanded",drawer.open)); scrim.hidden=!drawer.open||dlg.open; document.body.style.overflow=drawer.open?"hidden":"" };
   function syncAdm(){
     const on=!!pass;
+    if(window.acctUi) acctUi();
     $("drOut").hidden=!on; $("drAdm").hidden=!on;
     $("admOpen").querySelector("span").textContent=on?"لوحة الأدمن":"دخول الأدمن";
   }
@@ -1857,6 +1904,14 @@ $("cpShare").onclick=async()=>{
       box.append(cp,wa); ceRefresh();
     }catch(e){ gen.disabled=false; delete gen.dataset.sure; gen.textContent="كود إعادة تعيين"; ceMsg("مانفعش: "+e.message) }
   }
+  $("ceDel").onclick=async()=>{
+    const b=$("ceDel");
+    if(!b.dataset.sure){ b.dataset.sure=1; b.classList.add("sure"); b.textContent="تأكيد مسح "+cur.name+"؟ مش هينفع ترجعه"; setTimeout(()=>{ delete b.dataset.sure; b.classList.remove("sure"); b.textContent="مسح العميل" },5000); return }
+    delete b.dataset.sure; b.classList.remove("sure"); b.textContent="مسح العميل"; b.disabled=true; ceMsg("لحظة...");
+    try{ await custCall({action:"custDel",phone:cur.phone}); ed.close(); ceRefresh(); msg("اتمسح العميل") }
+    catch(e){ ceMsg("مانفعش: "+e.message) }
+    b.disabled=false;
+  };
   $("custQ").oninput=e=>{ clearTimeout(custT); custT=setTimeout(()=>loadCust(e.target.value.trim()),300) };
   const enter=async(show)=>{
     if(!API) return msg("لسه ما حطيتش رابط Apps Script في الفايل");
