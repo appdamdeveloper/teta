@@ -193,7 +193,7 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
 <meta name="apple-mobile-web-app-title" content="تيتا كوفي ستور">
 </head>
 <body>
-<div id="splash" role="status" aria-label="جاري التحميل"><span class="beans" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+<div id="splash" role="status" aria-label="جاري التحميل"><img data-logo alt=""><span class="beans" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
 <div id="busy" role="status" hidden><span class="beans" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="busyT">جاري التحميل</span></div>
 
 <nav>
@@ -254,7 +254,7 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
         <label for="addr">العنوان</label>
         <textarea id="addr" rows="2" autocomplete="street-address" placeholder="العنوان بالتفصيل"></textarea>
         <label>الموقع على الخريطة</label>
-        <button type="button" class="btn locbtn" id="locBtn">📍 حدد موقعي على الخريطة</button>
+        <button type="button" class="btn locbtn" id="locBtn"><span id="locTxt">📍 حدد موقعي على الخريطة</span></button>
         <p class="locst" id="locSt" role="status"></p>
         <iframe class="locmap" id="locMap" title="موقعك على الخريطة" loading="lazy" hidden></iframe>
         <p class="lochint">لو مش عايز تستخدم الـ GPS، افتح خرائط جوجل وانسخ رابط مكانك والصقه هنا:</p>
@@ -443,6 +443,7 @@ let me={}; try{me=JSON.parse(localStorage.getItem("customer")||"{}")||{}}catch(e
 const locBtn=document.getElementById("locBtn"), locSt=document.getElementById("locSt"),
       locMap=document.getElementById("locMap"), locLink=document.getElementById("locLink");
 let loc=me.loc||"", locXY=me.locXY||"";
+const LOC_LABEL="<span id=\"locTxt\">📍 حدد موقعي على الخريطة</span>", locReset=()=>{ locBtn.innerHTML=LOC_LABEL; locBtn.disabled=false };
 const keepLoc=()=>{ me.loc=loc; me.locXY=locXY; try{localStorage.setItem("customer",JSON.stringify(me))}catch(e){} };
 function showLoc(){
   locSt.className="locst"+(loc?" ok":"");
@@ -452,12 +453,13 @@ function showLoc(){
 }
 locBtn.onclick=()=>{
   if(!navigator.geolocation){ locSt.className="locst"; locSt.textContent="المتصفح ده مش بيدعم تحديد الموقع، الصق رابط الموقع من خرائط جوجل."; return }
-  locBtn.disabled=true; locSt.className="locst"; locSt.textContent="بنحدد موقعك...";
+  locBtn.disabled=true; locSt.className="locst"; locSt.textContent="";
+  locBtn.innerHTML='<span class="beans sm" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>بنحدد موقعك...</span>';
   navigator.geolocation.getCurrentPosition(p=>{
     locXY=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);
-    loc="https://www.google.com/maps?q="+locXY; locLink.value=""; keepLoc(); showLoc(); locBtn.disabled=false;
+    loc="https://www.google.com/maps?q="+locXY; locLink.value=""; keepLoc(); showLoc(); locReset();
   },()=>{
-    locBtn.disabled=false; locSt.className="locst";
+    locReset(); locSt.className="locst";
     locSt.textContent="ماقدرناش نوصل لموقعك. اتأكد إنك سمحت للموقع بالوصول للـ GPS، أو الصق رابط الموقع من خرائط جوجل.";
   },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 };
@@ -708,7 +710,7 @@ dialog button{cursor:pointer;font:inherit}
 .beans{display:flex;gap:10px;direction:ltr;padding:24px 0;perspective:340px}
 .beans i{display:block;width:26px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Cmask id='m'%3E%3Crect width='100' height='130' fill='%23fff'/%3E%3Cpath d='M56 2C40 38 68 82 44 128' stroke='%23000' stroke-width='9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cellipse cx='50' cy='65' rx='41' ry='61' fill='%23fff' mask='url(%23m)' transform='rotate(-6 50 65)'/%3E%3C/svg%3E") center/contain no-repeat;transform-style:preserve-3d;will-change:transform;animation:beanflip 1.7s cubic-bezier(.45,0,.2,1) infinite}
 .beans i:nth-child(2){animation-delay:.13s}.beans i:nth-child(3){animation-delay:.26s}.beans i:nth-child(4){animation-delay:.39s}
-@keyframes beanflip{0%{transform:translateY(0) rotateY(0) scale(1);filter:drop-shadow(0 0 2px #fff4)}30%{transform:translateY(var(--lift,-18px)) rotateY(180deg) scale(1.14);filter:drop-shadow(0 0 11px #ffffffb0)}60%,100%{transform:translateY(0) rotateY(360deg) scale(1);filter:drop-shadow(0 0 2px #fff4)}}
+@keyframes beanflip{0%{transform:translateY(0) rotateY(0) scale(1);filter:drop-shadow(0 0 2px var(--g1,#fff4))}30%{transform:translateY(var(--lift,-18px)) rotateY(180deg) scale(1.14);filter:drop-shadow(0 0 11px var(--g2,#ffffffb0))}60%,100%{transform:translateY(0) rotateY(360deg) scale(1);filter:drop-shadow(0 0 2px var(--g1,#fff4))}}
 @media(prefers-reduced-motion:reduce){.beans i{animation:none}}
 /* زرار الهوم العايم */
 #adm #admClose{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));inset-inline-end:20px;z-index:5;width:60px;height:60px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:linear-gradient(140deg,#f3dca6,var(--gold) 55%,#b8883f);box-shadow:0 10px 26px #0006,0 0 0 0 rgba(215,179,102,.55);cursor:pointer;
@@ -758,7 +760,10 @@ button{-webkit-appearance:none;appearance:none}
 #admOrders .hint{opacity:.7;font-size:14px}
 #admOrders article.done strong{display:block;margin-top:6px;color:#175045;font-size:17px}
 #admOrders article.done p{margin-top:2px}
-#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;background:var(--espresso);transition:opacity .4s,visibility .4s}
+#splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--espresso);transition:opacity .4s,visibility .4s}
+#splash img{width:min(62vw,300px);height:auto;display:block}
+#splash .beans{padding:18px 0 0;--g1:#d7b36644;--g2:#d7b366b0}
+#splash .beans i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Cmask id='m'%3E%3Crect width='100' height='130' fill='%23fff'/%3E%3Cpath d='M56 2C40 38 68 82 44 128' stroke='%23000' stroke-width='9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cellipse cx='50' cy='65' rx='41' ry='61' fill='%23d7b366' mask='url(%23m)' transform='rotate(-6 50 65)'/%3E%3C/svg%3E") center/contain no-repeat}
 #splash.done{opacity:0;visibility:hidden}
 #logMsg.load,#admMsg.load{position:fixed;inset:0;z-index:9;margin:0;max-width:none;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(8,35,31,.88);color:#f3ebd9;font-weight:700}
 .pw{display:block;position:relative}
@@ -1137,7 +1142,13 @@ document.querySelectorAll('input[type=password]').forEach(i=>{
   b.onclick=()=>{ const show=i.type==="password"; i.type=show?"text":"password"; b.setAttribute("aria-pressed",show); b.setAttribute("aria-label",show?"إخفاء الباسورد":"إظهار الباسورد") };
 });
 const hideSplash=()=>document.getElementById("splash").classList.add("done");
-addEventListener("load",hideSplash); setTimeout(hideSplash,4000);
+/* السبلاش يختفي أول ما الخطوط تتحمل، والصور ليها لودينج لوحدها */
+Promise.all([
+  document.fonts.load('400 1em Cairo','تيتا كوفي abc'),
+  document.fonts.load('700 1em Cairo','تيتا كوفي abc'),
+  document.fonts.load('700 1em "Aref Ruqaa"','تيتا كوفي')
+]).then(hideSplash,hideSplash);
+setTimeout(hideSplash,2500);
 </script>
 </body>
 </html>
