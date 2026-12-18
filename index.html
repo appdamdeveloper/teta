@@ -679,8 +679,7 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"),JSON.parse(localStor
 </script>
 <div id="scrim" hidden></div>
 <dialog id="drawer" dir="rtl" aria-label="القائمة">
-  <div class="drHead" tabindex="-1" autofocus><b>تيتا Coffee</b></div>
-  <div id="drProf">
+  <div id="drProf" tabindex="-1" autofocus>
     <button type="button" id="drAvBtn" aria-label="تسجيل الدخول"><span class="av" id="drAv"></span><svg class="cam" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z"/></svg></button>
     <input type="file" id="drFile" accept="image/*" hidden>
     <b id="drName">أهلاً بيك</b>
@@ -718,11 +717,12 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"),JSON.parse(localStor
   <header class="cpHead">
     <button type="button" id="cpAv" aria-label="تغيير الصورة"><span class="av" id="cpAvImg"></span><svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z"/></svg></button>
     <input type="file" id="cpFile" accept="image/*" hidden>
+    <span class="cpSep" aria-hidden="true"></span>
     <div class="cpWho"><b id="cpName" tabindex="-1">حسابي</b><small id="cpPhone"></small></div>
     <button type="button" id="cpClose" aria-label="إغلاق">✕</button>
   </header>
   <main class="cpMain">
-    <div class="cpPts" id="cpPts" hidden><span>رصيد نقاطك</span><b id="cpPtsN">0</b><span>نقطة</span></div>
+    <div class="cpPts" id="cpPts" hidden><b id="cpPtsN">0</b><span>رصيد نقاطك</span></div>
     <p id="cpNote" role="status"></p>
     <div id="cpShareBox" hidden>
       <button type="button" id="cpShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg><span>شارك مع صحابك واحصل على نقط هدية</span></button>
@@ -772,6 +772,13 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"),JSON.parse(localStor
   <div id="cropFrame"><img id="cropImg" alt="" draggable="false"></div>
   <div class="cropZ"><button type="button" id="cropOut" aria-label="تصغير">−</button><input type="range" id="cropZoom" min="1" max="4" step="0.05" value="1" aria-label="الزوم"><button type="button" id="cropIn" aria-label="تكبير">+</button><span id="cropLbl">×1.0</span></div>
   <div class="cropAct"><button type="button" id="cropOk" class="main">تأكيد</button><button type="button" id="cropReset">الوضع الأصلي</button><button type="button" id="cropNo">إلغاء</button></div>
+</dialog>
+<dialog id="avCrop" dir="rtl" aria-labelledby="avcT">
+  <h3 id="avcT">اختار الجزء اللي يظهر</h3>
+  <div id="avcStage"><canvas id="avcCv" width="260" height="260"></canvas></div>
+  <div class="avcZ"><button type="button" id="avcOut" aria-label="تصغير">−</button><input type="range" id="avcZoom" min="1" max="4" step="0.01" value="1" aria-label="زوم"><button type="button" id="avcIn" aria-label="تكبير">+</button></div>
+  <p class="avcH">اسحب الصورة لتحريكها، وكبّر أو صغّر بالشريط</p>
+  <div class="avcB"><button type="button" class="main" id="avcOk">حفظ</button><button type="button" id="avcNo">إلغاء</button></div>
 </dialog>
 <dialog id="custEd" dir="rtl" aria-labelledby="ceName">
   <button type="button" class="x" id="ceClose" aria-label="إغلاق">✕</button>
@@ -864,7 +871,7 @@ dialog{transition:opacity .3s,transform .3s,overlay .3s allow-discrete,display .
 dialog[open]{opacity:1}
 dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
 dialog button{cursor:pointer;font:inherit}
-#drawer{margin:0 0 0 auto;height:100%;max-height:100%;width:min(300px,85vw);border:0;padding:16px 20px;background:var(--espresso);color:var(--foam);transform:translateX(100%)}
+#drawer{margin:0 0 0 auto;height:100%;max-height:100%;width:min(300px,85vw);border:0;padding:20px;background:var(--espresso);color:var(--foam);transform:translateX(100%)}
 #drawer[open]{transform:none}
 .drHead{display:flex;justify-content:space-between;align-items:center;font-family:var(--display);font-size:26px;color:var(--gold);margin-bottom:12px}
 #drawer button,#drawer summary,#drawer a{display:block;width:100%;text-align:start;background:none;border:0;color:inherit;font:inherit;font-weight:700;padding:14px 10px;border-radius:10px;cursor:pointer}
@@ -1006,7 +1013,7 @@ button{-webkit-appearance:none;appearance:none}
 #adm header #admTop:active{transform:scale(.86)}
 #adm #admBack{display:none!important}
 #drawer::backdrop{background:#0009;backdrop-filter:blur(4px)}
-#drawer #drProf{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:0 0 10px;padding:18px 12px 14px;border:1px solid rgba(215,179,102,.3);border-radius:20px;background:linear-gradient(180deg,rgba(215,179,102,.16),rgba(215,179,102,.04))}
+#drawer #drProf{outline:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:0 0 10px;padding:18px 12px 14px;border:1px solid rgba(215,179,102,.3);border-radius:20px;background:linear-gradient(180deg,rgba(215,179,102,.16),rgba(215,179,102,.04))}
 #drawer #drAvBtn{position:relative;width:96px;height:96px;padding:0;border:3px solid var(--gold);border-radius:50%;background:none;margin-bottom:6px}
 #drawer #drAvBtn:hover{background:none}
 #drawer #drAvBtn .av{width:100%;height:100%;font-size:38px}
@@ -1018,11 +1025,9 @@ button{-webkit-appearance:none;appearance:none}
 #drawer #drNote{margin:2px 0 0;font-size:12px;color:var(--crema)}
 #drawer #drNote:empty{display:none}
 #drawer #drAcct,#drawer button[data-go],#drawer #admOpen,#drawer summary{display:flex;align-items:center;gap:16px;font-size:17px}
-#drawer .mi{flex:none;width:22px;height:22px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#drawer .mi{flex:none;width:24px;height:24px;fill:none;stroke:var(--gold);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 #drawer summary{list-style:none}
 #drawer summary::-webkit-details-marker{display:none}
-#drawer summary::after{content:"‹";margin-inline-start:auto;transition:transform .2s;opacity:.7}
-#drawer details[open] summary::after{transform:rotate(-90deg)}
 #drawer .av{flex:none;width:44px;height:44px;overflow:hidden;border-radius:50%;display:grid;place-items:center;background:rgba(215,179,102,.18) center/cover no-repeat;color:var(--gold);font-weight:700;font-size:20px}
 #drawer .av svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #drawer #drAcT{display:flex;flex-direction:column;line-height:1.5;min-width:0}
@@ -1031,14 +1036,15 @@ button{-webkit-appearance:none;appearance:none}
 #custPg{margin:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;border:0;background:var(--espresso);color:var(--foam);transform:translateY(30px)}
 #custPg[open]{transform:none}
 #custPg .cpHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--espresso);border-bottom:1px solid rgba(215,179,102,.2)}
-#custPg .cpPts{display:flex;align-items:baseline;gap:8px;color:var(--gold);margin:0 0 16px;padding:14px 16px;border-radius:18px;background:rgba(215,179,102,.1);border:1px solid rgba(215,179,102,.35)}
+#custPg .cpPts{display:flex;flex-direction:column;align-items:flex-start;gap:2px;color:var(--gold);margin:0 0 18px;padding:0 2px}
 #custPg .cpPts[hidden]{display:none}
-#custPg .cpPts b{font-size:48px;line-height:1;font-family:inherit;font-weight:800}
-#custPg .cpPts span{font-size:14px;opacity:.85}
+#custPg .cpPts b{font-size:72px;line-height:1;font-family:inherit;font-weight:800;direction:ltr}
+#custPg .cpPts span{font-size:15px;opacity:.85}
 #custPg #cpNote{min-height:0;margin:0 0 10px;font-size:13px;color:var(--crema)}
 #custPg #cpNote:empty{display:none}
-#custPg #cpAv{position:relative;flex:none;width:64px;height:64px;padding:0;border:2px solid var(--gold);border-radius:50%;background:none;color:var(--gold)}
-#custPg #cpAv .av{width:100%;height:100%;border-radius:50%;font-size:28px}
+#custPg .cpSep{flex:none;align-self:stretch;width:1px;margin:6px 0;background:rgba(215,179,102,.45)}
+#custPg #cpAv{position:relative;flex:none;width:92px;height:92px;padding:0;border:2px solid var(--gold);border-radius:50%;background:none;color:var(--gold)}
+#custPg #cpAv .av{width:100%;height:100%;border-radius:50%;font-size:38px}
 #custPg #cpAv .cam{position:absolute;bottom:-4px;inset-inline-end:-4px;width:24px;height:24px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--gold);fill:none;stroke:var(--espresso);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #custPg #cpMsg .beans{margin:auto;width:max-content}
 .av{display:grid;place-items:center;overflow:hidden;background:rgba(215,179,102,.18) center/cover no-repeat;color:var(--gold);font-weight:700}
@@ -1047,9 +1053,22 @@ button{-webkit-appearance:none;appearance:none}
 #custPg #cpShare svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #custPg #cpShare:active{transform:scale(.98)}
 #custPg #cpShareNote{display:block;margin-top:6px;opacity:.75;line-height:1.6}
-#custPg .cpWho{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.5}
+#avCrop{margin:auto;width:min(320px,92vw);padding:22px 20px 18px;border:1px solid rgba(215,179,102,.5);border-radius:24px;background:var(--espresso);color:var(--foam);text-align:center;box-shadow:0 24px 70px #0009}
+#avCrop::backdrop{background:rgba(0,0,0,.7)}
+#avCrop h3{margin:0 0 14px;color:var(--gold);font-size:17px}
+#avcStage{width:260px;max-width:100%;aspect-ratio:1;margin:auto;border-radius:50%;overflow:hidden;border:2px solid var(--gold);touch-action:none;cursor:grab;background:#000}
+#avcCv{display:block;width:100%;height:100%}
+#avCrop .avcZ{display:flex;align-items:center;gap:10px;margin:16px 0 4px;direction:ltr}
+#avCrop .avcZ input{flex:1;accent-color:var(--gold)}
+#avCrop .avcZ button{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--gold);background:none;color:var(--gold);font-size:22px;line-height:1}
+#avCrop .avcH{margin:6px 0 14px;font-size:13px;opacity:.7}
+#avCrop .avcB{display:flex;gap:10px}
+#avCrop .avcB button{margin:0;flex:1;padding:12px;border-radius:12px;border:1px solid var(--gold);background:none;color:var(--gold);font:inherit;font-weight:700}
+#avCrop .avcB .main{background:var(--gold);color:var(--espresso)}
+#custPg .cpHead{gap:12px}
+#custPg .cpWho{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;line-height:1.6;text-align:start}
 #custPg .cpWho b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;outline:0}
-#custPg .cpWho small{opacity:.7;direction:ltr;text-align:start}
+#custPg .cpWho small{opacity:.7;direction:ltr;unicode-bidi:isolate;font-size:15px}
 #custPg #cpClose{flex:none;width:36px;height:36px;border:1px solid var(--gold);border-radius:50%;background:none;color:var(--foam)}
 #custPg .cpO .pts{margin-top:6px;font-size:13px;color:var(--gold)}
 #custPg .cpMain{max-width:640px;margin:auto;padding:16px 16px 60px}
@@ -1273,33 +1292,68 @@ window.openCustPage=()=>{
     if(!(acct&&acct.phone===who)) return;
     cpMsg.removeAttribute("aria-busy");
     if(r&&r.ok){ if(typeof r.avatar==="string"){ try{ r.avatar?localStorage.setItem(AVK(who),r.avatar):localStorage.removeItem(AVK(who)) }catch(e){} avPaint($("cpAvImg")); acctUi() }
-      $("cpName").textContent=r.name||acct.name; $("cpPtsN").textContent=Number(r.pts||0).toLocaleString("ar-EG"); $("cpPts").hidden=false; setShare(r); cpDraw(r.orders||[]); return }
+      $("cpName").textContent=r.name||acct.name; $("cpPtsN").textContent=Number(r.pts||0).toLocaleString("en-US",{useGrouping:false}); $("cpPts").hidden=false; setShare(r); cpDraw(r.orders||[]); return }
     if(r&&r.auth===false){ keepAcct(null); pg.close(); $("clPass").value=""; $("clPhone").value=who; $("custMsg").textContent=r.error||"سجّل دخول تاني."; dlg.showModal(); return }
     cpMsg.textContent=(r&&r.error)||"حصلت مشكلة، جرّب تاني.";
   }).catch(()=>{ cpMsg.removeAttribute("aria-busy"); cpMsg.textContent="مفيش اتصال بالسيرفر، جرّب تاني." });
 };
 $("cpClose").onclick=()=>pg.close();
-function avResize(file){
-  return new Promise((res,rej)=>{
-    const img=new Image(), u=URL.createObjectURL(file);
-    img.onload=()=>{
-      URL.revokeObjectURL(u);
-      const s=Math.min(img.width,img.height), c=document.createElement("canvas"); c.width=c.height=192;
-      c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,192,192);
-      let q=.8, d=c.toDataURL("image/jpeg",q);
-      while(d.length>38000&&q>.3){ q-=.1; d=c.toDataURL("image/jpeg",q) }
-      AV_RE.test(d)?res(d):rej(new Error("fmt"));
+/* اختيار جزء الصورة: سحب + زوم (شريط / عجلة / قرصة)، والناتج JPEG مربع ١٩٢px */
+function avCrop(file){
+  return new Promise(resolve=>{
+    const dlgC=$("avCrop"), cv=$("avcCv"), ctx=cv.getContext("2d"), V=260, zoomEl=$("avcZoom"), stage=$("avcStage");
+    const img=new Image(), url=URL.createObjectURL(file);
+    let z=1, ox=0, oy=0, base=1, done=false;
+    const finish=v=>{ if(done) return; done=true; URL.revokeObjectURL(url); if(dlgC.open) dlgC.close(); resolve(v) };
+    const clamp=()=>{ const dw=img.width*base*z, dh=img.height*base*z, mx=Math.max(0,(dw-V)/2), my=Math.max(0,(dh-V)/2); ox=Math.min(mx,Math.max(-mx,ox)); oy=Math.min(my,Math.max(-my,oy)) };
+    const draw=(c,size)=>{
+      const k=size/V, dw=img.width*base*z*k, dh=img.height*base*z*k;
+      c.fillStyle="#000"; c.fillRect(0,0,size,size);
+      c.drawImage(img,size/2-dw/2+ox*k,size/2-dh/2+oy*k,dw,dh);
     };
-    img.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error("img")) };
-    img.src=u;
+    const render=()=>{ clamp(); draw(ctx,V) };
+    const setZ=v=>{ z=Math.min(4,Math.max(1,v)); zoomEl.value=z; render() };
+    img.onerror=()=>finish(null);
+    img.onload=()=>{
+      base=V/Math.min(img.width,img.height); z=1; ox=oy=0; zoomEl.value=1; render();
+      if(!dlgC.open) dlgC.showModal();
+    };
+    img.src=url;
+    // سحب وقرصة
+    const ptrs=new Map(); let pd=0;
+    stage.onpointerdown=e=>{ stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); pd=0 };
+    stage.onpointermove=e=>{
+      const p=ptrs.get(e.pointerId); if(!p) return;
+      const r=stage.getBoundingClientRect(), k=V/r.width;
+      if(ptrs.size===1){ ox+=(e.clientX-p.x)*k; oy+=(e.clientY-p.y)*k; p.x=e.clientX; p.y=e.clientY; render() }
+      else if(ptrs.size===2){
+        p.x=e.clientX; p.y=e.clientY; const [a,b]=[...ptrs.values()], d=Math.hypot(a.x-b.x,a.y-b.y);
+        if(pd) setZ(z*d/pd); pd=d;
+      }
+    };
+    const up=e=>{ ptrs.delete(e.pointerId); pd=0 };
+    stage.onpointerup=up; stage.onpointercancel=up;
+    stage.onwheel=e=>{ e.preventDefault(); setZ(z*(e.deltaY<0?1.08:.93)) };
+    zoomEl.oninput=()=>setZ(Number(zoomEl.value));
+    $("avcIn").onclick=()=>setZ(z+.25); $("avcOut").onclick=()=>setZ(z-.25);
+    $("avcNo").onclick=()=>finish(null);
+    dlgC.oncancel=()=>finish(null);
+    $("avcOk").onclick=()=>{
+      const c=document.createElement("canvas"); c.width=c.height=192; draw(c.getContext("2d"),192);
+      let q=.85, d=c.toDataURL("image/jpeg",q);
+      while(d.length>38000&&q>.3){ q-=.1; d=c.toDataURL("image/jpeg",q) }
+      finish(AV_RE.test(d)?d:null);
+    };
   });
 }
 $("cpAv").onclick=()=>$("cpFile").click();
 async function avChange(f,say){
   if(!f||!(acct&&acct.token)) return;
-  const who=acct.phone, tk=acct.token; say("جاري رفع الصورة...");
+  const who=acct.phone, tk=acct.token;
   try{
-    const d=await avResize(f), r=await post({action:"custAvatar",phone:who,token:tk,data:d});
+    const d=await avCrop(f); if(!d){ say(""); return }
+    say("جاري رفع الصورة...");
+    const r=await post({action:"custAvatar",phone:who,token:tk,data:d});
     if(!(r&&r.ok)) throw new Error((r&&r.error)||"fail");
     try{ localStorage.setItem(AVK(who),d) }catch(_){}
     if(acct&&acct.phone===who){ avPaint($("cpAvImg")); acctUi() }
@@ -1315,7 +1369,7 @@ function cpTick(){
   const who=acct.phone;
   post({action:"custMe",phone:who,token:acct.token,light:true}).then(r=>{
     if(!(r&&r.ok)||!(acct&&acct.phone===who)||!pg.open) return;
-    const n=Number(r.pts||0).toLocaleString("ar-EG");
+    const n=Number(r.pts||0).toLocaleString("en-US",{useGrouping:false});
     if($("cpPtsN").textContent!==n){ $("cpPtsN").textContent=n; loadPts() }
   }).catch(()=>{});
 }
