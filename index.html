@@ -115,6 +115,12 @@ input,textarea{width:100%;padding:13px 14px;border:1.5px solid #cdb78f;border-ra
 .cart .btn{width:100%;justify-content:center;margin-top:10px}
 
 .price{font-weight:700;color:var(--bean);font-size:15px}
+.cart .locbtn{background:var(--roast);color:var(--foam);margin-top:4px}
+.locst{font-size:14px;color:var(--bean);margin:8px 0 0}
+.locst.ok{color:#1b6b3a;font-weight:700}
+.locmap{width:100%;height:180px;border:1.5px solid #cdb78f;border-radius:10px;margin-top:10px;display:block}
+.locmap[hidden]{display:none}
+.lochint{font-size:13.5px;color:var(--bean);margin:12px 0 0}
 .roast{display:flex;gap:6px}
 .chip{flex:1;padding:7px 4px;border-radius:50px;background:#e8dfc6;color:var(--roast);font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{background:var(--roast);color:var(--foam)}
@@ -247,6 +253,12 @@ footer{padding:26px 0;text-align:center;font-size:14px;color:var(--crema);backgr
         <input id="phone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel-national" placeholder="01xxxxxxxxx">
         <label for="addr">العنوان</label>
         <textarea id="addr" rows="2" autocomplete="street-address" placeholder="العنوان بالتفصيل"></textarea>
+        <label>الموقع على الخريطة</label>
+        <button type="button" class="btn locbtn" id="locBtn">📍 حدد موقعي على الخريطة</button>
+        <p class="locst" id="locSt" role="status"></p>
+        <iframe class="locmap" id="locMap" title="موقعك على الخريطة" loading="lazy" hidden></iframe>
+        <p class="lochint">لو مش عايز تستخدم الـ GPS، افتح خرائط جوجل وانسخ رابط مكانك والصقه هنا:</p>
+        <input id="locLink" type="url" inputmode="url" dir="ltr" placeholder="https://maps.app.goo.gl/...">
         <p class="err" id="err" role="alert"></p>
         <button class="btn wa" id="send" type="button">اطلب الآن</button>
       </div>
@@ -427,6 +439,37 @@ let me={}; try{me=JSON.parse(localStorage.getItem("customer")||"{}")||{}}catch(e
   el.addEventListener("input",()=>{ if(k==="phone") el.value=toDigits(el.value); me[k]=el.value; try{localStorage.setItem("customer",JSON.stringify(me))}catch(e){} });
 });
 
+/* الموقع على الخريطة */
+const locBtn=document.getElementById("locBtn"), locSt=document.getElementById("locSt"),
+      locMap=document.getElementById("locMap"), locLink=document.getElementById("locLink");
+let loc=me.loc||"", locXY=me.locXY||"";
+const keepLoc=()=>{ me.loc=loc; me.locXY=locXY; try{localStorage.setItem("customer",JSON.stringify(me))}catch(e){} };
+function showLoc(){
+  locSt.className="locst"+(loc?" ok":"");
+  locSt.textContent = loc ? "✓ تم تحديد الموقع، وهيتبعت مع الطلب." : "";
+  if(locXY){ locMap.src="https://maps.google.com/maps?q="+locXY+"&z=16&output=embed"; locMap.hidden=false }
+  else { locMap.removeAttribute("src"); locMap.hidden=true }
+}
+locBtn.onclick=()=>{
+  if(!navigator.geolocation){ locSt.className="locst"; locSt.textContent="المتصفح ده مش بيدعم تحديد الموقع، الصق رابط الموقع من خرائط جوجل."; return }
+  locBtn.disabled=true; locSt.className="locst"; locSt.textContent="بنحدد موقعك...";
+  navigator.geolocation.getCurrentPosition(p=>{
+    locXY=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);
+    loc="https://www.google.com/maps?q="+locXY; locLink.value=""; keepLoc(); showLoc(); locBtn.disabled=false;
+  },()=>{
+    locBtn.disabled=false; locSt.className="locst";
+    locSt.textContent="ماقدرناش نوصل لموقعك. اتأكد إنك سمحت للموقع بالوصول للـ GPS، أو الصق رابط الموقع من خرائط جوجل.";
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+};
+locLink.addEventListener("input",()=>{
+  const v=locLink.value.trim();
+  if(/^https?:\/\/\S+$/i.test(v)){ loc=v; locXY=""; }
+  else if(!v){ if(locXY) return; loc=""; }
+  else return;
+  keepLoc(); showLoc();
+});
+showLoc();
+
 /* إرسال الطلب لواتساب */
 document.getElementById("send").onclick=()=>{
   const name=document.getElementById("name").value.trim();
@@ -437,15 +480,16 @@ document.getElementById("send").onclick=()=>{
   const phone=phoneEl.value;
   if(!/^01\d{9}$/.test(phone)){err.textContent="اكتب رقم موبايل صحيح من ١١ رقم.";return}
   if(!name||!addr){err.textContent="اكتب اسمك وعنوانك عشان نوصلك الطلب.";return}
+  if(!loc){err.textContent="حدد موقعك على الخريطة عشان نوصلك الطلب.";return}
   err.textContent="";
   const total=rows.reduce((s,i)=>s+(cost(i)||0),0), unpriced=rows.some(i=>!i.price);
   const msg = "السلام عليكم، عايز أطلب من Teta coffee:\n\n"
-    + "الاسم: "+name+"\nالموبايل: "+phone+"\nالعنوان: "+addr+"\n\nالطلب:\n"
+    + "الاسم: "+name+"\nالموبايل: "+phone+"\nالعنوان: "+addr+"\nالموقع على الخريطة: "+loc+"\n\nالطلب:\n"
     + rows.map(i=>"- "+i.name+(i.origins?" ("+origin[i.id]+")":"")+(i.hasRoast?" (تحميص "+roast[i.id]+")":"")+": "+fmt(cart[i.id])+(i.price?" = "+egp(cost(i)):"")).join("\n")
-    + "\n\nالإجمالي: "+egp(total)+(unpriced?" (بدون الأصناف اللي سعرها غير محدد)":"")
+    + "\n\nالإجمالي: "+egp(total)+" + مصاريف الشحن"+(unpriced?" (بدون الأصناف اللي سعرها غير محدد)":"")
     + "\n\nشكراً";
   if(API) busy.show("جاري تجهيز طلبك");
-  if(API) fetch(API,{method:"POST",keepalive:true,body:JSON.stringify({action:"order",name,phone,addr,total,
+  if(API) fetch(API,{method:"POST",keepalive:true,body:JSON.stringify({action:"order",name,phone,addr:addr+"\nالموقع: "+loc,total,
     details:rows.map(i=>i.name+(i.origins?" ("+origin[i.id]+")":"")+(i.hasRoast?" (تحميص "+roast[i.id]+")":"")+": "+fmt(cart[i.id])).join("، ")})}).then(()=>busy.hide(),()=>busy.hide());
   if(API) setTimeout(()=>busy.hide(),1800);
   window.open("https://wa.me/"+PHONE+"?text="+encodeURIComponent(msg),"_blank","noopener");
