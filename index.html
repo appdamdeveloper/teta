@@ -543,6 +543,8 @@ phoneEl.addEventListener("input",ptsUi);
 
 /* تجهيز الطلب */
 function buildOrder(){
+  // أرقام رسالة الواتساب من غير فاصل آلاف (١٠١٠ مش ١٬٠١٠)
+  const nm=n=>Number(n).toLocaleString("ar-EG",{useGrouping:false}), fmt=g=>g>=1000?nm(g/1000)+" كيلو":nm(g)+" جم", egp=n=>nm(Math.round(n))+" جنيه";
   const name=document.getElementById("name").value.trim();
   const addr=document.getElementById("addr").value.trim();
   const err=document.getElementById("err");
