@@ -499,8 +499,34 @@ locLink.addEventListener("input",()=>{
 showLoc();
 
 /* حساب العميل (محفوظ على الجهاز: التوكن بس، مش الباسورد) */
+/* الحسابات المحفوظة على الجهاز (عميل k:"c" / أدمن k:"a") والحساب النشط منها */
+const AS={
+  list(){ try{ const l=JSON.parse(localStorage.getItem("accts")||"[]"); return Array.isArray(l)?l:[] }catch(e){ return [] } },
+  put(l){ try{ localStorage.setItem("accts",JSON.stringify(l)) }catch(e){} },
+  act(){ try{ return localStorage.getItem("acctActive")||"" }catch(e){ return "" } },
+  setAct(k){ try{ if(k) localStorage.setItem("acctActive",k); else localStorage.removeItem("acctActive") }catch(e){} },
+  key:a=>a.k+":"+(a.k==="a"?a.user:a.phone),
+  add(a,on){ const l=AS.list().filter(x=>AS.key(x)!==AS.key(a)); l.push(a); AS.put(l); if(on) AS.setAct(AS.key(a)) },
+  del(k){ AS.put(AS.list().filter(x=>AS.key(x)!==k)); if(AS.act()===k) AS.setAct("") }
+};
+(()=>{ /* أول تحميل: ترحيل الحساب القديم، وبعدين نظبط الجلسة على الحساب النشط */
+  let l=AS.list();
+  if(!l.length){ try{ const o=JSON.parse(localStorage.getItem("acct")||"null"); if(o&&o.token){ l=[{k:"c",phone:o.phone,name:o.name,token:o.token}]; AS.put(l); AS.setAct("c:"+o.phone) } }catch(e){} }
+  const cur=l.find(x=>AS.key(x)===AS.act());
+  try{
+    if(cur&&cur.k==="c") localStorage.setItem("acct",JSON.stringify({phone:cur.phone,name:cur.name,token:cur.token})); else localStorage.removeItem("acct");
+    if(cur&&cur.k==="a") sessionStorage.setItem("adm",JSON.stringify({user:cur.user,pass:"tok:"+cur.tok}));
+    else { const o=JSON.parse(sessionStorage.getItem("adm")||"null"); if(o&&String(o.pass).indexOf("tok:")===0) sessionStorage.removeItem("adm") }
+  }catch(e){}
+})();
 let acct=null; try{acct=JSON.parse(localStorage.getItem("acct")||"null")}catch(e){}
-const keepAcct=a=>{ acct=a; try{ if(a) localStorage.setItem("acct",JSON.stringify(a)); else localStorage.removeItem("acct") }catch(e){} if(window.acctUi) acctUi(); loadPts() };
+const keepAcct=a=>{
+  const prev=acct; acct=a;
+  if(a) AS.add({k:"c",phone:a.phone,name:a.name,token:a.token},true); else if(prev) AS.del("c:"+prev.phone);
+  try{ if(a) localStorage.setItem("acct",JSON.stringify(a)); else localStorage.removeItem("acct") }catch(e){}
+  /* دخول عميل وإحنا في جلسة أدمن: نعيد تحميل الصفحة عشان الحساب النشط يتبدّل صح */
+  try{ if(a&&sessionStorage.getItem("adm")){ sessionStorage.removeItem("adm"); sessionStorage.removeItem("admView"); location.reload(); return } }catch(e){}
+  if(window.acctUi) acctUi(); loadPts() };
 const post=o=>fetch(API,{method:"POST",keepalive:true,body:JSON.stringify(o)}).then(r=>r.json());
 /* رابط الدعوة ?ref=كود: نحفظ الكود في الجهاز لحد ما صاحبه يعمل حسابه */
 try{ const rf=new URLSearchParams(location.search).get("ref"); if(rf&&/^[A-Za-z0-9]{4,8}$/.test(rf)) localStorage.setItem("ref",rf.toUpperCase()) }catch(e){}
@@ -586,13 +612,9 @@ function ckOpen(o,exists){
 }
 function ckInit(){ if(ckReady) return; ckReady=true;
 const g=id=>document.getElementById(id);
-Object.assign(ck,{dlg:g("ckAcct"),title:g("ckTitle"),sub:g("ckSub"),user:g("ckUser"),pass:g("ckPass"),msg:g("ckMsg"),go:g("ckGo"),skip:g("ckSkip")});
+Object.assign(ck,{dlg:g("ckAcct"),title:g("ckTitle"),sub:g("ckSub"),user:g("ckUser"),pass:g("ckPass"),msg:g("ckMsg"),go:g("ckGo")});
 g("ckClose").onclick=()=>ck.dlg.close();
 ck.pass.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); ck.go.click() } });
-ck.skip.onclick=()=>{ /* بدون حساب: الواتساب في نفس الضغطة */
-  const o=ckOrder; ck.dlg.close();
-  window.open(waUrl(o),"_blank","noopener"); pushOrder(o);
-};
 ck.go.onclick=()=>{
   const o=ckOrder, pass=ck.pass.value;
   if(pass.length<6){ ck.msg.textContent="الباسورد لازم ٦ حروف على الأقل."; return }
@@ -688,6 +710,7 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"),JSON.parse(localStor
     <span id="drPill" hidden>عميل</span>
     <small id="drPhone"></small>
     <p id="drNote" role="status"></p>
+    <button type="button" id="drSw" hidden><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg><span>تبديل الحساب</span></button>
   </div>
   <button type="button" id="drAcct"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span id="drAcT">تسجيل الدخول</span></button>
   <button type="button" data-go="blends"><span class="mi mi-img" aria-hidden="true"></span><span>التوليفات</span></button>
@@ -772,7 +795,13 @@ try{setShots(JSON.parse(localStorage.getItem("imgs")||"[]"),JSON.parse(localStor
   <label>الباسورد<input type="password" id="ckPass" autocomplete="new-password"></label>
   <p id="ckMsg" role="status"></p>
   <button type="button" class="main" id="ckGo">عمل حساب وإتمام الطلب</button>
-  <button type="button" class="skip" id="ckSkip">كمّل الطلب من غير حساب</button>
+</dialog>
+<dialog id="swPick" dir="rtl" aria-labelledby="swTitle">
+  <button type="button" class="x" id="swClose" aria-label="إغلاق">✕</button>
+  <h2 id="swTitle" tabindex="-1" autofocus>تبديل الحساب</h2>
+  <p class="sub">اختار الحساب اللي عايز تدخل بيه.</p>
+  <div id="swList"></div>
+  <button type="button" class="skip" id="swAdd">＋ إضافة حساب عميل</button>
 </dialog>
 <dialog id="adsPop" dir="rtl" aria-labelledby="popTitle">
   <button type="button" class="x" id="popClose" aria-label="إغلاق">✕</button>
@@ -895,11 +924,11 @@ dialog button{cursor:pointer;font:inherit}
 #drawer button:hover,#drawer summary:hover,#drawer a:hover{background:rgba(215,179,102,.12)}
 #drawer .drHead button{width:auto;font-size:18px}
 #drawer details a{padding-inline-start:28px;color:var(--gold)}
-#login,#ckAcct,#custLog,#adsPop,#adm{color:#0f3a33;border:0;background:#f7f2e7}
-#login,#ckAcct,#custLog,#adsPop{margin:auto;width:min(360px,92vw);padding:28px 24px;border-radius:22px;text-align:center;box-shadow:0 24px 70px #0007;transform:translateY(24px) scale(.95)}
-#login[open],#ckAcct[open],#custLog[open],#adsPop[open],#adm[open]{transform:none}
+#login,#ckAcct,#swPick,#custLog,#adsPop,#adm{color:#0f3a33;border:0;background:#f7f2e7}
+#login,#ckAcct,#swPick,#custLog,#adsPop{margin:auto;width:min(360px,92vw);padding:28px 24px;border-radius:22px;text-align:center;box-shadow:0 24px 70px #0007;transform:translateY(24px) scale(.95)}
+#login[open],#ckAcct[open],#swPick[open],#custLog[open],#adsPop[open],#adm[open]{transform:none}
 #login img,#adsPop img{height:70px;margin:auto;background:var(--espresso);border-radius:16px;padding:8px}
-#login .x,#ckAcct .x,#custLog .x,#adsPop .x{position:absolute;top:12px;inset-inline-end:12px;background:none}
+#login .x,#ckAcct .x,#swPick .x,#custLog .x,#adsPop .x{position:absolute;top:12px;inset-inline-end:12px;background:none}
 #adm{margin:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;transform:translateY(30px)}
 #adm header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--espresso);color:var(--gold)}
 #adm header button{background:none;color:var(--foam);border:1px solid var(--gold);border-radius:30px;padding:4px 14px}
@@ -909,8 +938,8 @@ dialog button{cursor:pointer;font:inherit}
 .tabsA{display:flex;gap:4px;margin:16px 0;padding:4px;border-radius:14px;background:#e9dfc8}
 .tabsA button{flex:1;padding:8px;border-radius:10px;background:none;color:inherit;font-weight:700}
 .tabsA button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px #0002}
-#login label,#ckAcct label,#custLog label,#adm label{display:block;text-align:start;font-size:14px;font-weight:700;margin-top:10px}
-#login input,#ckAcct input,#custLog input,#adm input,#adm textarea{display:block;width:100%;font:inherit;padding:10px 12px;margin:4px 0;border:1px solid #cdbf9f;border-radius:12px;background:#fff;color:#0f3a33}
+#login label,#ckAcct label,#swPick label,#custLog label,#adm label{display:block;text-align:start;font-size:14px;font-weight:700;margin-top:10px}
+#login input,#ckAcct input,#swPick input,#custLog input,#adm input,#adm textarea{display:block;width:100%;font:inherit;padding:10px 12px;margin:4px 0;border:1px solid #cdbf9f;border-radius:12px;background:#fff;color:#0f3a33}
 .main,#adm details button{margin-top:12px;padding:10px 18px;border-radius:12px;background:var(--roast);color:#fff;font-weight:700}
 .main{width:100%}
 #adm details button{margin-inline-end:8px}
@@ -968,21 +997,21 @@ dialog button{cursor:pointer;font:inherit}
 
 #admImgs .main{background:var(--gold);color:var(--ink)}
 /* بوب اب الدخول */
-#login,#ckAcct,#custLog,#adsPop{width:min(340px,90vw);padding:30px 22px 14px;border-radius:28px;color:var(--foam);border:1px solid transparent;background:linear-gradient(160deg,#1f6355,#0f3a33 55%,#08231f) padding-box,linear-gradient(150deg,var(--gold),rgba(215,179,102,.1) 45%,var(--gold)) border-box;box-shadow:0 30px 80px #000a}
+#login,#ckAcct,#swPick,#custLog,#adsPop{width:min(340px,90vw);padding:30px 22px 14px;border-radius:28px;color:var(--foam);border:1px solid transparent;background:linear-gradient(160deg,#1f6355,#0f3a33 55%,#08231f) padding-box,linear-gradient(150deg,var(--gold),rgba(215,179,102,.1) 45%,var(--gold)) border-box;box-shadow:0 30px 80px #000a}
 #login img,#adsPop img{height:72px;background:none;padding:0;filter:drop-shadow(0 6px 16px rgba(215,179,102,.35))}
-#login h2,#ckAcct h2,#custLog h2,#adsPop h2{font-size:28px;margin:6px 0 4px;color:var(--crema)}
-#login .x,#ckAcct .x,#custLog .x,#adsPop .x{width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--crema)}
-#login label,#ckAcct label,#custLog label{color:var(--crema);font-size:13px;margin-top:12px}
-#login input,#ckAcct input,#custLog input{background:rgba(255,255,255,.07);color:var(--foam);border:1px solid rgba(215,179,102,.3);border-radius:14px;padding:10px 14px;direction:ltr;text-align:right;transition:border-color .2s,box-shadow .2s}
-#login input:focus,#ckAcct input:focus,#custLog input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(215,179,102,.25)}
-#login input:-webkit-autofill,#ckAcct input:-webkit-autofill,#custLog input:-webkit-autofill{-webkit-text-fill-color:var(--foam);transition:background-color 9999s}
-#login .main,#ckAcct .main,#custLog .main{margin-top:20px;border:0;border-radius:14px;color:var(--ink);background:linear-gradient(100deg,#f3dca6,var(--gold) 55%,#b8883f);box-shadow:0 10px 26px rgba(215,179,102,.3);transition:transform .15s}
-#login .main:active,#ckAcct .main:active,#custLog .main:active{transform:scale(.97)}
+#login h2,#ckAcct h2,#swPick h2,#custLog h2,#adsPop h2{font-size:28px;margin:6px 0 4px;color:var(--crema)}
+#login .x,#ckAcct .x,#swPick .x,#custLog .x,#adsPop .x{width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--crema)}
+#login label,#ckAcct label,#swPick label,#custLog label{color:var(--crema);font-size:13px;margin-top:12px}
+#login input,#ckAcct input,#swPick input,#custLog input{background:rgba(255,255,255,.07);color:var(--foam);border:1px solid rgba(215,179,102,.3);border-radius:14px;padding:10px 14px;direction:ltr;text-align:right;transition:border-color .2s,box-shadow .2s}
+#login input:focus,#ckAcct input:focus,#swPick input:focus,#custLog input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(215,179,102,.25)}
+#login input:-webkit-autofill,#ckAcct input:-webkit-autofill,#swPick input:-webkit-autofill,#custLog input:-webkit-autofill{-webkit-text-fill-color:var(--foam);transition:background-color 9999s}
+#login .main,#ckAcct .main,#swPick .main,#custLog .main{margin-top:20px;border:0;border-radius:14px;color:var(--ink);background:linear-gradient(100deg,#f3dca6,var(--gold) 55%,#b8883f);box-shadow:0 10px 26px rgba(215,179,102,.3);transition:transform .15s}
+#login .main:active,#ckAcct .main:active,#swPick .main:active,#custLog .main:active{transform:scale(.97)}
 #logMsg,#ckMsg,#custMsg{min-height:1.8em;margin-top:8px;font-size:13px;color:var(--crema)}
-#ckAcct .main,#custLog .main{width:100%;padding:13px 18px;font-weight:700;font-size:16px}
-#ckAcct .main:disabled,#custLog .main:disabled{opacity:.6}
-#ckAcct .sub,#custLog .sub{margin:2px 0 0;font-size:14px;line-height:1.7;color:var(--foam);opacity:.9}
-#ckAcct input[readonly],#custLog input[readonly]{opacity:.75}
+#ckAcct .main,#swPick .main,#custLog .main{width:100%;padding:13px 18px;font-weight:700;font-size:16px}
+#ckAcct .main:disabled,#swPick .main:disabled,#custLog .main:disabled{opacity:.6}
+#ckAcct .sub,#swPick .sub,#custLog .sub{margin:2px 0 0;font-size:14px;line-height:1.7;color:var(--foam);opacity:.9}
+#ckAcct input[readonly],#swPick input[readonly],#custLog input[readonly]{opacity:.75}
 #custLog [hidden]{display:none}
 #custLog .clTabs{display:flex;gap:4px;margin:12px 0 4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}
 #custLog .clTabs button{flex:1;padding:9px 6px;border:0;border-radius:10px;background:none;color:var(--crema);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s,color .2s}
@@ -991,7 +1020,7 @@ dialog button{cursor:pointer;font:inherit}
 #custLog #clHint{display:block;margin-top:2px;font-size:12px;font-weight:400;opacity:.75}
 #custLog #clRst{margin-top:8px;padding-top:10px;border-top:1px solid rgba(215,179,102,.25)}
 #custLog #clRst .main{margin-bottom:14px}
-#ckAcct .skip,#custLog .skip{display:block;margin:6px auto 12px;background:none;border:0;color:var(--crema);font-size:13px;text-decoration:underline;padding:6px 10px}
+#ckAcct .skip,#swPick .skip,#custLog .skip{display:block;margin:6px auto 12px;background:none;border:0;color:var(--crema);font-size:13px;text-decoration:underline;padding:6px 10px}
 .beans{display:flex;gap:10px;direction:ltr;padding:24px 0;perspective:340px}
 .beans i{display:block;width:26px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Cmask id='m'%3E%3Crect width='100' height='130' fill='%23fff'/%3E%3Cpath d='M56 2C40 38 68 82 44 128' stroke='%23000' stroke-width='9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cellipse cx='50' cy='65' rx='41' ry='61' fill='%23fff' mask='url(%23m)' transform='rotate(-6 50 65)'/%3E%3C/svg%3E") center/contain no-repeat;transform-style:preserve-3d;will-change:transform;animation:beanflip 1.7s cubic-bezier(.45,0,.2,1) infinite}
 .beans i:nth-child(2){animation-delay:.13s}.beans i:nth-child(3){animation-delay:.26s}.beans i:nth-child(4){animation-delay:.39s}
@@ -1203,7 +1232,16 @@ button{-webkit-appearance:none;appearance:none}
 #popAds li{background:rgba(255,255,255,.07);border:1px solid rgba(215,179,102,.3);border-radius:14px;padding:10px 14px;color:var(--foam);font-size:14px;line-height:1.7;overflow-wrap:anywhere}
 #popAds small{display:block;color:var(--gold);opacity:.8;font-size:12px;margin-top:2px}
 #adm input[type=file]{display:none}
-@starting-style{dialog[open]{opacity:0}#drawer[open]{transform:translateX(100%)}#login[open],#ckAcct[open],#custLog[open],#adsPop[open]{transform:translateY(24px) scale(.95)}#adm[open],#custPg[open]{transform:translateY(30px)}}
+@starting-style{dialog[open]{opacity:0}#drawer[open]{transform:translateX(100%)}#login[open],#ckAcct[open],#swPick[open],#custLog[open],#adsPop[open]{transform:translateY(24px) scale(.95)}#adm[open],#custPg[open]{transform:translateY(30px)}}
+#drawer #drSw{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;margin-top:8px;padding:7px 18px;font-size:14px;color:var(--gold);border:1px solid rgba(215,179,102,.45);border-radius:999px}
+#drawer #drSw .mi{width:18px;height:18px}
+#swPick #swList{margin-top:10px}
+#swPick .swItem{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0 0;padding:10px 12px;border:1px solid rgba(215,179,102,.3);border-radius:16px;background:rgba(255,255,255,.07);color:var(--foam);font:inherit;text-align:start;cursor:pointer}
+#swPick .swItem:active{background:rgba(215,179,102,.22)}
+#swPick .av{flex:none;width:44px;height:44px;overflow:hidden;border-radius:50%;display:grid;place-items:center;background:rgba(215,179,102,.18) center/cover no-repeat;color:var(--gold);font-weight:700;font-size:20px}
+#swPick .swT{display:flex;flex-direction:column;min-width:0;line-height:1.5}
+#swPick .swT b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#swPick .swT small{opacity:.75}
 </style>
 <script>
 /* حساب العميل: دخول وخروج وتعبئة تلقائية */
@@ -1219,25 +1257,32 @@ function fill(force){
 }
 /* صورة العميل: بتتخزن في الجهاز (localStorage) وفي السيرفر، وبتتعرض في الدرور وصفحة العميل */
 const AVK=p=>"av_"+p, AV_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
-window.avPaint=el=>{
-  let u=""; try{ u=(acct&&localStorage.getItem(AVK(acct.phone)))||"" }catch(e){}
-  if(AV_RE.test(u)){ el.style.backgroundImage='url("'+u+'")'; el.textContent="" }
-  else { el.style.backgroundImage=""; el.textContent=((acct&&acct.name)||"؟").trim().charAt(0)||"؟" }
-};
 const admOn=()=>{ try{ return !!sessionStorage.getItem("adm") }catch(e){ return false } };
+const admUser=()=>{ try{ return (JSON.parse(sessionStorage.getItem("adm")||"null")||{}).user||"" }catch(e){ return "" } };
+const avKeyOf=a=>a.k==="a"?"av_a_"+a.user:AVK(a.phone);
+const avKey=()=>admOn()?"av_a_"+admUser():(acct&&acct.token?AVK(acct.phone):"");
+const curNm=()=>{ if(admOn()){ const e=AS.list().find(x=>x.k==="a"&&x.user===admUser()); return (e&&e.name)||"مدير" } return (acct&&acct.name)||"" };
+function avFill(el,key,name){
+  let u=""; try{ u=(key&&localStorage.getItem(key))||"" }catch(e){}
+  if(AV_RE.test(u)){ el.style.backgroundImage='url("'+u+'")'; el.textContent="" }
+  else { el.style.backgroundImage=""; el.textContent=(name||"؟").trim().charAt(0)||"؟" }
+}
+window.avPaint=el=>avFill(el,avKey(),curNm());
+const swBtn=$("drSw"), swDlg=$("swPick"), swList=$("swList");
+const swOthers=()=>AS.list().filter(x=>AS.key(x)!==AS.act());
 window.acctUi=()=>{
-  const adm=admOn();
-  $("drProf").hidden=adm; $("drAcct").hidden=adm;
-  if(adm){ $("drCOut").hidden=true; return }
-  const on=!!(acct&&acct.token), av=$("drAv");
-  $("drName").textContent=on?(acct.name||"حسابي"):"أهلاً بيك";
-  $("drPill").hidden=!on; $("drPhone").textContent=on?acct.phone:"سجّل دخولك عشان تتابع طلباتك ونقاطك";
-  $("drPhone").style.direction=on?"ltr":"rtl";
-  $("drAcT").textContent=on?"حسابي":"تسجيل الدخول / حساب جديد";
-  $("drAvBtn").querySelector(".cam").toggleAttribute("hidden",!on);
-  $("drAvBtn").setAttribute("aria-label",on?"تغيير الصورة":"تسجيل الدخول");
-  if(on) avPaint(av); else { av.style.backgroundImage=""; av.innerHTML=PERSON }
-  $("drCOut").hidden=!on;
+  const adm=admOn(), on=!!(acct&&acct.token), who=adm||on, av=$("drAv");
+  $("drName").textContent=who?(curNm()||"حسابي"):"أهلاً بيك";
+  $("drPill").hidden=!who; $("drPill").textContent=adm?"مدير":"عميل";
+  $("drPhone").textContent=adm?admUser():on?acct.phone:"سجّل دخولك عشان تتابع طلباتك ونقاطك";
+  $("drPhone").style.direction=who?"ltr":"rtl";
+  $("drAcct").hidden=adm&&AS.list().some(x=>x.k==="c");
+  $("drAcT").textContent=on?"حسابي":adm?"دخول كعميل / حساب جديد":"تسجيل الدخول / حساب جديد";
+  $("drAvBtn").querySelector(".cam").toggleAttribute("hidden",!who);
+  $("drAvBtn").setAttribute("aria-label",who?"تغيير الصورة":"تسجيل الدخول");
+  if(who) avPaint(av); else { av.style.backgroundImage=""; av.innerHTML=PERSON }
+  $("drCOut").hidden=!on||adm;
+  swBtn.hidden=!swOthers().length;
   if(on) avSync();
 };
 /* لو الجهاز مفيهوش صورة العميل (جهاز جديد) نجيبها من السيرفر مرة واحدة */
@@ -1257,7 +1302,7 @@ $("drAcct").onclick=()=>{
   $("clPass").value=""; $("clName").value=""; $("custMsg").textContent=""; clMode(false);
   $("clPhone").value=toDigits(phoneEl.value||""); dlg.showModal();
 };
-$("drAvBtn").onclick=()=>{ if(acct&&acct.token) $("drFile").click(); else $("drAcct").click() };
+$("drAvBtn").onclick=()=>{ if(admOn()||(acct&&acct.token)) $("drFile").click(); else $("drAcct").click() };
 let clUp=false;
 function clMode(up){
   clUp=up; $("custMsg").textContent="";
@@ -1324,6 +1369,24 @@ $("rsGo").onclick=()=>{
   }).catch(()=>{ btn.disabled=false; msg.textContent="مفيش اتصال بالسيرفر، جرّب تاني." });
 };
 $("drCOut").onclick=()=>{ drawer.close(); keepAcct(null) };
+/* تبديل الحساب: حساب تاني بس => علطول من غير تأكيد، أكتر => بوب أب اختيار */
+function swGo(a){ AS.setAct(AS.key(a)); try{ sessionStorage.removeItem("admView") }catch(e){} location.reload() }
+swBtn.onclick=()=>{
+  const o=swOthers(); if(!o.length) return;
+  if(o.length===1){ swGo(o[0]); return }
+  drawer.close(); swList.textContent="";
+  o.forEach(a=>{
+    const b=document.createElement("button"); b.type="button"; b.className="swItem";
+    const av=document.createElement("span"); av.className="av"; avFill(av,avKeyOf(a),a.name||(a.k==="a"?"مدير":"عميل"));
+    const t=document.createElement("span"); t.className="swT";
+    const n=document.createElement("b"); n.textContent=a.name||(a.k==="a"?"مدير":"عميل");
+    const s=document.createElement("small"); s.textContent=(a.k==="a"?"مدير":"عميل")+" · "+(a.k==="a"?a.user:a.phone);
+    t.append(n,s); b.append(av,t); b.onclick=()=>swGo(a); swList.appendChild(b);
+  });
+  swDlg.showModal();
+};
+$("swClose").onclick=()=>swDlg.close();
+$("swAdd").onclick=()=>{ swDlg.close(); $("clPass").value=""; $("clName").value=""; $("custMsg").textContent=""; clMode(false); $("clPhone").value=""; dlg.showModal() };
 
 /* صفحة العميل */
 const pg=$("custPg"), cpList=$("cpList"), cpMsg=$("cpMsg");
@@ -1426,8 +1489,20 @@ function avCrop(file){
   });
 }
 $("cpAv").onclick=()=>$("cpFile").click();
+async function admAvChange(f,say){
+  let o=null; try{ o=JSON.parse(sessionStorage.getItem("adm")||"null") }catch(e){} if(!o) return;
+  try{
+    const d=await avCrop(f); if(!d){ say(""); return }
+    say("جاري رفع الصورة...");
+    const r=await post({action:"admAvatar",user:o.user,pass:o.pass,data:d});
+    if(!(r&&r.ok)) throw new Error("fail");
+    try{ localStorage.setItem("av_a_"+o.user,d) }catch(_){}
+    avPaint($("drAv")); say("اتغيّرت الصورة ✓"); setTimeout(()=>say(""),2500);
+  }catch(err){ say("مانفعش تغيير الصورة، جرّب تاني.") }
+}
 async function avChange(f,say){
-  if(!f||!(acct&&acct.token)) return;
+  if(!f) return; if(admOn()) return admAvChange(f,say);
+  if(!(acct&&acct.token)) return;
   const who=acct.phone, tk=acct.token;
   try{
     const d=await avCrop(f); if(!d){ say(""); return }
@@ -1558,7 +1633,7 @@ $("cpShare").onclick=async()=>{
     b.onclick=()=>{ drawer.close(); sync(); if(!dlg.open) openDash(); t.click() };
     $("drAdm").appendChild(b);
   });
-  function logout(){ sessionStorage.removeItem("adm"); sessionStorage.removeItem("admView"); location.reload() }
+  function logout(){ if(String(pass).startsWith("tok:")){ try{ fetch(API,{method:"POST",keepalive:true,body:JSON.stringify({action:"admLogout",user,pass})}).catch(()=>{}) }catch(e){} } AS.del("a:"+user); sessionStorage.removeItem("adm"); sessionStorage.removeItem("admView"); location.reload() }
   const dOut=$("drOut"), dOutT=dOut.querySelector("span");
   dOut.onclick=()=>{
     if(!dOut.dataset.sure){ dOut.dataset.sure=1; dOutT.textContent="تأكيد تسجيل الخروج؟"; setTimeout(()=>{ delete dOut.dataset.sure; dOutT.textContent="تسجيل الخروج" },3500); return }
@@ -1616,7 +1691,11 @@ $("cpShare").onclick=async()=>{
     msg("لحظة...");
     try{
       await call({action:"account",newName:$("newName").value,newUser:u,newPass:p});
-      user=u; if(p) pass=p; save(); $("whoName").textContent=$("newName").value; $("newPass").value=""; msg("بياناتك اتحفظت");
+      { const oldU=user; user=u; if(p&&!String(pass).startsWith("tok:")) pass=p;
+        const en=AS.list().find(x=>x.k==="a"&&x.user===oldU);
+        if(en){ AS.del(AS.key(en)); AS.add({k:"a",user:u,name:$("newName").value,tok:en.tok},true);
+          if(oldU!==u){ try{ const o=localStorage.getItem("av_a_"+oldU); if(o){ localStorage.setItem("av_a_"+u,o); localStorage.removeItem("av_a_"+oldU) } }catch(_){} } } }
+      save(); if(window.acctUi) acctUi(); $("whoName").textContent=$("newName").value; $("newPass").value=""; msg("بياناتك اتحفظت");
     }catch(e){msg("مانفعش: "+e.message)}
   };
   function leave(){ sessionStorage.removeItem("admView"); if(pass) location.reload(); else dlg.close() }
@@ -1918,9 +1997,21 @@ $("cpShare").onclick=async()=>{
       msg("لحظة...");
     try{
       const d=await call({action:"seed",items:DEFAULTS});
+      if(!String(pass).startsWith("tok:")){
+        /* أول دخول بالباسورد: ناخد توكن عشان الحساب يفضل محفوظ على الجهاز (من غير تخزين الباسورد) */
+        try{
+          const r=await (await fetch(API,{method:"POST",body:JSON.stringify({action:"admLogin",user,pass})})).json();
+          if(r&&r.ok&&r.tok){
+            pass="tok:"+r.tok; AS.add({k:"a",user,name:d.name,tok:r.tok},true);
+            if(acct&&acct.token){ $("admPass").value=""; if(show) sessionStorage.setItem("admView","1"); location.reload(); return }
+          }
+        }catch(e){}
+      } else { const l=AS.list(), en=l.find(x=>x.k==="a"&&x.user===user); if(en&&en.name!==d.name){ en.name=d.name; AS.put(l) } }
+      if(typeof d.avatar==="string"&&/^data:image\/jpeg;base64,/.test(d.avatar)){ try{ localStorage.setItem("av_a_"+user,d.avatar) }catch(e){} }
+      if(window.acctUi) acctUi();
       $("newName").value=d.name; $("whoName").textContent=d.name; setAds(d.ads); setImgs(d.imgs,d.crops); setOrders(d); showOnline();
       msg(""); $("admPass").value=""; $("login").close(); save(); if(show) openDash(); $("newUser").value=user; draw(); msg("");
-    }catch(e){ if(e.message.includes("غلط")) sessionStorage.removeItem("adm"); pass="";msg("مانفعش: "+e.message)}
+    }catch(e){ if(e.message.includes("غلط")){ sessionStorage.removeItem("adm"); if(String(pass).startsWith("tok:")) AS.del("a:"+user) } pass=""; if(window.acctUi) acctUi(); msg("مانفعش: "+e.message)}
   };
   const save=()=>sessionStorage.setItem("adm",JSON.stringify({user,pass}));
   const openDash=()=>{ sessionStorage.setItem("admView","1"); if(!dlg.open) dlg.showModal(); showOnline() };
